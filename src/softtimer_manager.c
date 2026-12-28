@@ -16,13 +16,13 @@
  */
 static bool manager_is_valid(const softtimer_manager_t *manager)
 {
-    return manager != NULL &&
-           manager->timers != NULL &&
-           manager->capacity > 0 &&
-           manager->count <= manager->capacity;
+    return manager != NULL && manager->timers != NULL &&
+           manager->capacity > 0 && manager->count <= manager->capacity;
 }
 
-softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity)
+softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager,
+                                          softtimer_t **storage,
+                                          size_t capacity)
 {
     if (manager == NULL || storage == NULL)
     {
@@ -43,7 +43,8 @@ softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager, softtime
     return SOFTTIMER_OK;
 }
 
-softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer)
+softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager,
+                                         softtimer_t *timer)
 {
     if (manager == NULL || timer == NULL)
     {
@@ -80,7 +81,8 @@ softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager, softtimer
     return SOFTTIMER_OK;
 }
 
-softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer)
+softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager,
+                                            softtimer_t *timer)
 {
     if (manager == NULL || timer == NULL)
     {
@@ -120,7 +122,8 @@ softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager, softti
     return SOFTTIMER_ERROR_NOT_FOUND;
 }
 
-softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time)
+softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager,
+                                             uint32_t current_time)
 {
     if (manager == NULL)
     {
@@ -142,10 +145,8 @@ softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager, uint3
 
     for (size_t i = 0; i < manager->count; i++)
     {
-        softtimer_result_t result = softtimer_process(
-            manager->timers[i],
-            current_time
-        );
+        softtimer_result_t result =
+            softtimer_process(manager->timers[i], current_time);
 
         if (result != SOFTTIMER_OK)
         {
@@ -170,4 +171,3 @@ size_t softtimer_manager_get_count(const softtimer_manager_t *manager)
 
     return manager->count;
 }
-

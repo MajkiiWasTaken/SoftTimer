@@ -40,7 +40,9 @@ typedef struct
  *
  * @note Must not be called while the manager is processing.
  */
-softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity);
+softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager,
+                                          softtimer_t **storage,
+                                          size_t capacity);
 
 /**
  * @brief Register a software timer.
@@ -58,7 +60,8 @@ softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager, softtime
  * @retval SOFTTIMER_ERROR_ALREADY_REGISTERED Timer is already registered.
  * @retval SOFTTIMER_ERROR_CAPACITY_EXCEEDED Manager storage is full.
  */
-softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer);
+softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager,
+                                         softtimer_t *timer);
 
 /**
  * @brief Remove a registered software timer.
@@ -74,7 +77,8 @@ softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager, softtimer
  * @retval SOFTTIMER_ERROR_BUSY Manager is processing.
  * @retval SOFTTIMER_ERROR_NOT_FOUND Timer is not registered.
  */
-softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer);
+softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager,
+                                            softtimer_t *timer);
 
 /**
  * @brief Process all registered software timers.
@@ -91,7 +95,8 @@ softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager, softti
  *
  * @note Recursive processing and registry modifications are prohibited.
  */
-softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time);
+softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager,
+                                             uint32_t current_time);
 
 /**
  * @brief Get the number of registered software timers.

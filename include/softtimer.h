@@ -55,11 +55,11 @@ typedef enum
     SOFTTIMER_ERROR_INVALID_INTERVAL,   /**< Invalid timer interval. */
     SOFTTIMER_ERROR_INVALID_MODE,       /**< Invalid operating mode. */
     SOFTTIMER_ERROR_INVALID_STATE,      /**< Invalid timer state. */
-    SOFTTIMER_ERROR_NOT_CONFIGURED,      /**< Timer is not configured. */
+    SOFTTIMER_ERROR_NOT_CONFIGURED,     /**< Timer is not configured. */
     SOFTTIMER_ERROR_PENDING_EXPIRATION, /**< Timer expiration is pending. */
     SOFTTIMER_ERROR_INVALID_CAPACITY,   /**< Invalid manager capacity. */
     SOFTTIMER_ERROR_CAPACITY_EXCEEDED,  /**< Manager capacity exceeded. */
-    SOFTTIMER_ERROR_ALREADY_REGISTERED,/**< Timer is already registered. */
+    SOFTTIMER_ERROR_ALREADY_REGISTERED, /**< Timer is already registered. */
     SOFTTIMER_ERROR_NOT_FOUND,          /**< Timer was not found. */
     SOFTTIMER_ERROR_BUSY                /**< Manager is currently processing. */
 } softtimer_result_t;
@@ -119,7 +119,10 @@ softtimer_result_t softtimer_init(softtimer_t *timer);
  * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
  * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
  */
-softtimer_result_t softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interval, softtimer_mode_t mode);
+softtimer_result_t softtimer_start(softtimer_t *timer,
+                                   uint32_t current_time,
+                                   uint32_t interval,
+                                   softtimer_mode_t mode);
 
 /**
  * @brief Stop a running software timer.
@@ -181,7 +184,9 @@ bool softtimer_is_running(const softtimer_t *timer);
  * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
  * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
  */
-softtimer_result_t softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context);
+softtimer_result_t softtimer_set_callback(softtimer_t *timer,
+                                          softtimer_callback_t callback,
+                                          void *context);
 
 /**
  * @brief Process a software timer and execute its callback.
@@ -282,6 +287,8 @@ softtimer_state_t softtimer_get_state(const softtimer_t *timer);
  * @note A pending expiration produces a remaining time of zero.
  * @note The output is unchanged if the function fails.
  */
-bool softtimer_get_remaining(const softtimer_t *timer, uint32_t current_time, uint32_t *remaining);
+bool softtimer_get_remaining(const softtimer_t *timer,
+                             uint32_t current_time,
+                             uint32_t *remaining);
 
 #endif /* SOFTTIMER_H */

@@ -1,30 +1,32 @@
----
-Language: Cpp
 BasedOnStyle: LLVM
 
+# Indentation
 IndentWidth: 4
 TabWidth: 4
 UseTab: Never
-ColumnLimit: 100
+ContinuationIndentWidth: 4
 
+# Braces and control statements
 BreakBeforeBraces: Allman
-
 AllowShortFunctionsOnASingleLine: None
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 AllowShortBlocksOnASingleLine: Never
 
-PointerAlignment: Right
-DerivePointerAlignment: false
-
-SpaceBeforeParens: ControlStatements
-SpacesInParentheses: false
-
-IndentCaseLabels: true
-AlignConsecutiveAssignments: false
-AlignConsecutiveDeclarations: false
-
-SortIncludes: Never
+# Line formatting
+ColumnLimit: 80
+BinPackArguments: false
+BinPackParameters: false
 MaxEmptyLinesToKeep: 1
-InsertNewlineAtEOF: true
-...
+
+# Pointer formatting
+DerivePointerAlignment: false
+PointerAlignment: Right
+
+# Comments and spacing
+AlignTrailingComments: true
+SpaceBeforeParens: ControlStatements
+SpaceAfterCStyleCast: false
+
+# Include handling
+SortIncludes: Never

@@ -1,0 +1,27 @@
+Checks: >
+    -*,
+    clang-analyzer-*,
+    bugprone-assignment-in-if-condition,
+    bugprone-macro-parentheses,
+    bugprone-sizeof-expression,
+    bugprone-suspicious-semicolon,
+    bugprone-suspicious-memory-comparison,
+    readability-braces-around-statements,
+    readability-misleading-indentation,
+    readability-identifier-naming
+
+WarningsAsErrors: ''
+
+HeaderFilterRegex: '(^|/)include/softtimer.*\.h$'
+
+FormatStyle: file
+
+CheckOptions:
+    readability-identifier-naming.FunctionCase: lower_case
+    readability-identifier-naming.VariableCase: lower_case
+    readability-identifier-naming.ParameterCase: lower_case
+    readability-identifier-naming.TypedefCase: lower_case
+    readability-identifier-naming.StructCase: lower_case
+    readability-identifier-naming.StructMemberCase: lower_case
+    readability-identifier-naming.EnumConstantCase: UPPER_CASE
+    readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

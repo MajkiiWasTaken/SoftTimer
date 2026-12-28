@@ -3,7 +3,7 @@
  * @brief Unit tests for the software timer library.
  */
 
- /* Keep assertions enabled in all test build configurations. */
+/* Keep assertions enabled in all test build configurations. */
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -39,12 +39,7 @@ static void test_start(void)
 
     softtimer_init(&timer);
 
-    softtimer_start(
-        &timer,
-        100,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    );
+    softtimer_start(&timer, 100, 1000, SOFTTIMER_ONE_SHOT);
 
     assert(timer.start_time == 100);
     assert(timer.interval == 1000);
@@ -60,12 +55,7 @@ static void test_stop(void)
 
     softtimer_init(&timer);
 
-    softtimer_start(
-        &timer,
-        0,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    );
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
 
     softtimer_stop(&timer);
 
@@ -81,12 +71,7 @@ static void test_expiration(void)
 
     softtimer_init(&timer);
 
-    softtimer_start(
-        &timer,
-        0,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    );
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
 
     assert(!softtimer_expired(&timer, 999));
     assert(softtimer_expired(&timer, 1000));
@@ -105,12 +90,7 @@ static void test_overflow(void)
     softtimer_init(&timer);
 
     /* Start the timer shortly before the counter wraps. */
-    softtimer_start(
-        &timer,
-        UINT32_MAX - 499,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    );
+    softtimer_start(&timer, UINT32_MAX - 499, 1000, SOFTTIMER_ONE_SHOT);
 
     assert(!softtimer_expired(&timer, 499));
     assert(softtimer_expired(&timer, 500));
@@ -125,12 +105,7 @@ static void test_periodic(void)
 
     softtimer_init(&timer);
 
-    softtimer_start(
-        &timer,
-        0,
-        1000,
-        SOFTTIMER_PERIODIC
-    );
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_PERIODIC);
 
     assert(!softtimer_expired(&timer, 999));
     assert(softtimer_expired(&timer, 1000));
@@ -163,11 +138,7 @@ static void test_periodic_callback(void)
 
     softtimer_init(&timer);
 
-    softtimer_set_callback(
-        &timer,
-        test_callback_handler,
-        &counter
-    );
+    softtimer_set_callback(&timer, test_callback_handler, &counter);
 
     softtimer_start(&timer, 0, 1000, SOFTTIMER_PERIODIC);
 
@@ -194,11 +165,7 @@ static void test_one_shot_callback(void)
 
     softtimer_init(&timer);
 
-    softtimer_set_callback(
-        &timer,
-        test_callback_handler,
-        &counter
-    );
+    softtimer_set_callback(&timer, test_callback_handler, &counter);
 
     softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
 
@@ -302,48 +269,32 @@ static void test_invalid_transitions(void)
 
     assert(softtimer_init(&timer) == SOFTTIMER_OK);
 
-    assert(softtimer_pause(&timer, 0) ==
-        SOFTTIMER_ERROR_INVALID_STATE);
+    assert(softtimer_pause(&timer, 0) == SOFTTIMER_ERROR_INVALID_STATE);
 
-    assert(softtimer_resume(&timer, 0) ==
-        SOFTTIMER_ERROR_INVALID_STATE);
+    assert(softtimer_resume(&timer, 0) == SOFTTIMER_ERROR_INVALID_STATE);
 
-    assert(softtimer_restart(&timer, 0) ==
-        SOFTTIMER_ERROR_NOT_CONFIGURED);
+    assert(softtimer_restart(&timer, 0) == SOFTTIMER_ERROR_NOT_CONFIGURED);
 
-    assert(softtimer_start(
-        &timer,
-        0,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    ) == SOFTTIMER_OK);
+    assert(softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT) ==
+           SOFTTIMER_OK);
 
-    assert(softtimer_resume(&timer, 100) ==
-        SOFTTIMER_ERROR_INVALID_STATE);
+    assert(softtimer_resume(&timer, 100) == SOFTTIMER_ERROR_INVALID_STATE);
 
-    assert(softtimer_pause(&timer, 200) ==
-        SOFTTIMER_OK);
+    assert(softtimer_pause(&timer, 200) == SOFTTIMER_OK);
 
-    assert(softtimer_pause(&timer, 300) ==
-        SOFTTIMER_ERROR_INVALID_STATE);
+    assert(softtimer_pause(&timer, 300) == SOFTTIMER_ERROR_INVALID_STATE);
 
     assert(softtimer_stop(&timer) == SOFTTIMER_OK);
 
     assert(!softtimer_is_paused(&timer));
 
-    assert(softtimer_resume(&timer, 400) ==
-        SOFTTIMER_ERROR_INVALID_STATE);
+    assert(softtimer_resume(&timer, 400) == SOFTTIMER_ERROR_INVALID_STATE);
 
     /* Verify protection of pending expiration events. */
-    assert(softtimer_start(
-        &timer,
-        500,
-        100,
-        SOFTTIMER_ONE_SHOT
-    ) == SOFTTIMER_OK);
+    assert(softtimer_start(&timer, 500, 100, SOFTTIMER_ONE_SHOT) ==
+           SOFTTIMER_OK);
 
-    assert(softtimer_pause(&timer, 600) ==
-        SOFTTIMER_ERROR_PENDING_EXPIRATION);
+    assert(softtimer_pause(&timer, 600) == SOFTTIMER_ERROR_PENDING_EXPIRATION);
 
     assert(softtimer_expired(&timer, 600));
 }
@@ -357,12 +308,7 @@ static void test_pause_overflow(void)
 
     softtimer_init(&timer);
 
-    softtimer_start(
-        &timer,
-        UINT32_MAX - 499,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    );
+    softtimer_start(&timer, UINT32_MAX - 499, 1000, SOFTTIMER_ONE_SHOT);
 
     assert(softtimer_pause(&timer, UINT32_MAX - 99) == SOFTTIMER_OK);
     assert(softtimer_resume(&timer, 100) == SOFTTIMER_OK);
@@ -505,13 +451,15 @@ static void test_manager_add(void)
     assert(softtimer_manager_add(&manager, &timer_a) == SOFTTIMER_OK);
 
     /* Duplicate registration must be rejected. */
-    assert(softtimer_manager_add(&manager, &timer_a) == SOFTTIMER_ERROR_ALREADY_REGISTERED);
+    assert(softtimer_manager_add(&manager, &timer_a) ==
+           SOFTTIMER_ERROR_ALREADY_REGISTERED);
 
     assert(softtimer_manager_add(&manager, &timer_b) == SOFTTIMER_OK);
     assert(softtimer_manager_get_count(&manager) == 2);
 
     /* Registration beyond capacity must be rejected. */
-    assert(softtimer_manager_add(&manager, &timer_c) == SOFTTIMER_ERROR_CAPACITY_EXCEEDED);
+    assert(softtimer_manager_add(&manager, &timer_c) ==
+           SOFTTIMER_ERROR_CAPACITY_EXCEEDED);
 }
 
 /**
@@ -542,7 +490,8 @@ static void test_manager_remove(void)
     assert(manager.timers[0] == &timer_a);
     assert(manager.timers[1] == &timer_c);
 
-    assert(softtimer_manager_remove(&manager, &timer_b) == SOFTTIMER_ERROR_NOT_FOUND);
+    assert(softtimer_manager_remove(&manager, &timer_b) ==
+           SOFTTIMER_ERROR_NOT_FOUND);
 }
 
 /**
@@ -564,17 +513,9 @@ static void test_manager_process(void)
     softtimer_init(&timer_a);
     softtimer_init(&timer_b);
 
-    softtimer_set_callback(
-        &timer_a,
-        test_callback_handler,
-        &counter_a
-    );
+    softtimer_set_callback(&timer_a, test_callback_handler, &counter_a);
 
-    softtimer_set_callback(
-        &timer_b,
-        test_callback_handler,
-        &counter_b
-    );
+    softtimer_set_callback(&timer_b, test_callback_handler, &counter_b);
 
     assert(softtimer_manager_add(&manager, &timer_a) == SOFTTIMER_OK);
     assert(softtimer_manager_add(&manager, &timer_b) == SOFTTIMER_OK);
@@ -621,11 +562,7 @@ static void test_manager_recursion(void)
 
     softtimer_init(&timer);
 
-    softtimer_set_callback(
-        &timer,
-        recursive_manager_callback,
-        &manager
-    );
+    softtimer_set_callback(&timer, recursive_manager_callback, &manager);
 
     assert(softtimer_manager_add(&manager, &timer) == SOFTTIMER_OK);
 
@@ -641,33 +578,23 @@ static void test_manager_recursion(void)
  */
 static void test_null_pointer(void)
 {
-    assert(softtimer_init(NULL) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+    assert(softtimer_init(NULL) == SOFTTIMER_ERROR_NULL_POINTER);
 
-    assert(softtimer_start(
-        NULL,
-        0,
-        1000,
-        SOFTTIMER_ONE_SHOT
-    ) == SOFTTIMER_ERROR_NULL_POINTER);
+    assert(softtimer_start(NULL, 0, 1000, SOFTTIMER_ONE_SHOT) ==
+           SOFTTIMER_ERROR_NULL_POINTER);
 
-    assert(softtimer_stop(NULL) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+    assert(softtimer_stop(NULL) == SOFTTIMER_ERROR_NULL_POINTER);
 
     assert(softtimer_set_callback(NULL, NULL, NULL) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+           SOFTTIMER_ERROR_NULL_POINTER);
 
-    assert(softtimer_process(NULL, 0) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
-        
-    assert(softtimer_pause(NULL, 0) ==
-    SOFTTIMER_ERROR_NULL_POINTER);
+    assert(softtimer_process(NULL, 0) == SOFTTIMER_ERROR_NULL_POINTER);
 
-    assert(softtimer_resume(NULL, 0) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+    assert(softtimer_pause(NULL, 0) == SOFTTIMER_ERROR_NULL_POINTER);
 
-    assert(softtimer_restart(NULL, 0) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+    assert(softtimer_resume(NULL, 0) == SOFTTIMER_ERROR_NULL_POINTER);
+
+    assert(softtimer_restart(NULL, 0) == SOFTTIMER_ERROR_NULL_POINTER);
 }
 
 /**
@@ -679,12 +606,8 @@ static void test_invalid_interval(void)
 
     assert(softtimer_init(&timer) == SOFTTIMER_OK);
 
-    assert(softtimer_start(
-        &timer,
-        0,
-        0,
-        SOFTTIMER_ONE_SHOT
-    ) == SOFTTIMER_ERROR_INVALID_INTERVAL);
+    assert(softtimer_start(&timer, 0, 0, SOFTTIMER_ONE_SHOT) ==
+           SOFTTIMER_ERROR_INVALID_INTERVAL);
 
     assert(!softtimer_is_running(&timer));
 }
@@ -698,12 +621,8 @@ static void test_invalid_mode(void)
 
     assert(softtimer_init(&timer) == SOFTTIMER_OK);
 
-    assert(softtimer_start(
-        &timer,
-        0,
-        1000,
-        (softtimer_mode_t)99
-    ) == SOFTTIMER_ERROR_INVALID_MODE);
+    assert(softtimer_start(&timer, 0, 1000, (softtimer_mode_t)99) ==
+           SOFTTIMER_ERROR_INVALID_MODE);
 
     assert(!softtimer_is_running(&timer));
 }
@@ -717,20 +636,12 @@ static void test_configuration_preserved(void)
 
     assert(softtimer_init(&timer) == SOFTTIMER_OK);
 
-    assert(softtimer_start(
-        &timer,
-        100,
-        1000,
-        SOFTTIMER_PERIODIC
-    ) == SOFTTIMER_OK);
+    assert(softtimer_start(&timer, 100, 1000, SOFTTIMER_PERIODIC) ==
+           SOFTTIMER_OK);
 
     /* Attempt to replace the configuration with invalid values. */
-    assert(softtimer_start(
-        &timer,
-        500,
-        0,
-        SOFTTIMER_ONE_SHOT
-    ) == SOFTTIMER_ERROR_INVALID_INTERVAL);
+    assert(softtimer_start(&timer, 500, 0, SOFTTIMER_ONE_SHOT) ==
+           SOFTTIMER_ERROR_INVALID_INTERVAL);
 
     /* Verify that the original configuration remains unchanged. */
     assert(timer.start_time == 100);
@@ -751,25 +662,24 @@ static void test_manager_errors(void)
     assert(softtimer_init(&timer) == SOFTTIMER_OK);
 
     assert(softtimer_manager_init(NULL, storage, 2) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+           SOFTTIMER_ERROR_NULL_POINTER);
 
     assert(softtimer_manager_init(&manager, NULL, 2) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+           SOFTTIMER_ERROR_NULL_POINTER);
 
     assert(softtimer_manager_init(&manager, storage, 0) ==
-        SOFTTIMER_ERROR_INVALID_CAPACITY);
+           SOFTTIMER_ERROR_INVALID_CAPACITY);
 
     assert(softtimer_manager_add(&manager, &timer) ==
-        SOFTTIMER_ERROR_INVALID_STATE);
+           SOFTTIMER_ERROR_INVALID_STATE);
 
-    assert(softtimer_manager_init(&manager, storage, 2) ==
-        SOFTTIMER_OK);
+    assert(softtimer_manager_init(&manager, storage, 2) == SOFTTIMER_OK);
 
     assert(softtimer_manager_add(&manager, NULL) ==
-        SOFTTIMER_ERROR_NULL_POINTER);
+           SOFTTIMER_ERROR_NULL_POINTER);
 
     assert(softtimer_manager_remove(&manager, &timer) ==
-        SOFTTIMER_ERROR_NOT_FOUND);
+           SOFTTIMER_ERROR_NOT_FOUND);
 }
 
 /**
@@ -777,20 +687,13 @@ static void test_manager_errors(void)
  */
 static void test_result_to_string(void)
 {
-    assert(strcmp(
-        softtimer_result_to_string(SOFTTIMER_OK),
-        "Success"
-    ) == 0);
+    assert(strcmp(softtimer_result_to_string(SOFTTIMER_OK), "Success") == 0);
 
-    assert(strcmp(
-        softtimer_result_to_string(SOFTTIMER_ERROR_BUSY),
-        "Manager busy"
-    ) == 0);
+    assert(strcmp(softtimer_result_to_string(SOFTTIMER_ERROR_BUSY),
+                  "Manager busy") == 0);
 
-    assert(strcmp(
-        softtimer_result_to_string((softtimer_result_t)999),
-        "Unknown error"
-    ) == 0);
+    assert(strcmp(softtimer_result_to_string((softtimer_result_t)999),
+                  "Unknown error") == 0);
 }
 
 /**

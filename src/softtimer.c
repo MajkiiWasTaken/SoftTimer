@@ -1,7 +1,7 @@
 /**
  * @file softtimer.c
  * @brief Implementation of the software timer library.
- * 
+ *
  * Made by: Michal Švrček
  */
 
@@ -30,7 +30,10 @@ softtimer_result_t softtimer_init(softtimer_t *timer)
     return SOFTTIMER_OK;
 }
 
-softtimer_result_t softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interval, softtimer_mode_t mode)
+softtimer_result_t softtimer_start(softtimer_t *timer,
+                                   uint32_t current_time,
+                                   uint32_t interval,
+                                   softtimer_mode_t mode)
 {
     if (timer == NULL)
     {
@@ -42,8 +45,7 @@ softtimer_result_t softtimer_start(softtimer_t *timer, uint32_t current_time, ui
         return SOFTTIMER_ERROR_INVALID_INTERVAL;
     }
 
-    if (mode != SOFTTIMER_ONE_SHOT &&
-        mode != SOFTTIMER_PERIODIC)
+    if (mode != SOFTTIMER_ONE_SHOT && mode != SOFTTIMER_PERIODIC)
     {
         return SOFTTIMER_ERROR_INVALID_MODE;
     }
@@ -129,7 +131,9 @@ bool softtimer_is_running(const softtimer_t *timer)
     return timer->running;
 }
 
-softtimer_result_t softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context)
+softtimer_result_t softtimer_set_callback(softtimer_t *timer,
+                                          softtimer_callback_t callback,
+                                          void *context)
 {
     if (timer == NULL)
     {
@@ -266,7 +270,9 @@ softtimer_state_t softtimer_get_state(const softtimer_t *timer)
     return SOFTTIMER_STATE_STOPPED;
 }
 
-bool softtimer_get_remaining(const softtimer_t *timer, uint32_t current_time, uint32_t *remaining)
+bool softtimer_get_remaining(const softtimer_t *timer,
+                             uint32_t current_time,
+                             uint32_t *remaining)
 {
     if (timer == NULL || remaining == NULL)
     {
@@ -310,43 +316,43 @@ const char *softtimer_result_to_string(softtimer_result_t result)
 {
     switch (result)
     {
-        case SOFTTIMER_OK:
-            return "Success";
+    case SOFTTIMER_OK:
+        return "Success";
 
-        case SOFTTIMER_ERROR_NULL_POINTER:
-            return "Null pointer";
+    case SOFTTIMER_ERROR_NULL_POINTER:
+        return "Null pointer";
 
-        case SOFTTIMER_ERROR_INVALID_INTERVAL:
-            return "Invalid timer interval";
+    case SOFTTIMER_ERROR_INVALID_INTERVAL:
+        return "Invalid timer interval";
 
-        case SOFTTIMER_ERROR_INVALID_MODE:
-            return "Invalid timer mode";
+    case SOFTTIMER_ERROR_INVALID_MODE:
+        return "Invalid timer mode";
 
-        case SOFTTIMER_ERROR_INVALID_STATE:
-            return "Invalid state";
+    case SOFTTIMER_ERROR_INVALID_STATE:
+        return "Invalid state";
 
-        case SOFTTIMER_ERROR_NOT_CONFIGURED:
-            return "Timer not configured";
+    case SOFTTIMER_ERROR_NOT_CONFIGURED:
+        return "Timer not configured";
 
-        case SOFTTIMER_ERROR_PENDING_EXPIRATION:
-            return "Pending timer expiration";
+    case SOFTTIMER_ERROR_PENDING_EXPIRATION:
+        return "Pending timer expiration";
 
-        case SOFTTIMER_ERROR_INVALID_CAPACITY:
-            return "Invalid manager capacity";
+    case SOFTTIMER_ERROR_INVALID_CAPACITY:
+        return "Invalid manager capacity";
 
-        case SOFTTIMER_ERROR_CAPACITY_EXCEEDED:
-            return "Manager capacity exceeded";
+    case SOFTTIMER_ERROR_CAPACITY_EXCEEDED:
+        return "Manager capacity exceeded";
 
-        case SOFTTIMER_ERROR_ALREADY_REGISTERED:
-            return "Timer already registered";
+    case SOFTTIMER_ERROR_ALREADY_REGISTERED:
+        return "Timer already registered";
 
-        case SOFTTIMER_ERROR_NOT_FOUND:
-            return "Timer not found";
+    case SOFTTIMER_ERROR_NOT_FOUND:
+        return "Timer not found";
 
-        case SOFTTIMER_ERROR_BUSY:
-            return "Manager busy";
+    case SOFTTIMER_ERROR_BUSY:
+        return "Manager busy";
 
-        default:
-            return "Unknown error";
+    default:
+        return "Unknown error";
     }
 }
