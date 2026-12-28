@@ -1,0 +1,95 @@
+name: SoftTimer CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+          - name: Linux GCC Debug
+            os: ubuntu-latest
+            compiler: gcc
+            build_type: Debug
+            sanitizers: "OFF"
+
+          - name: Linux GCC Release
+            os: ubuntu-latest
+            compiler: gcc
+            build_type: Release
+            sanitizers: "OFF"
+
+          - name: Linux Clang Debug
+            os: ubuntu-latest
+            compiler: clang
+            build_type: Debug
+            sanitizers: "OFF"
+
+          - name: Linux Clang Sanitizers
+            os: ubuntu-latest
+            compiler: clang
+            build_type: Debug
+            sanitizers: "ON"
+
+          - name: macOS Clang Release
+            os: macos-latest
+            compiler: clang
+            build_type: Release
+            sanitizers: "OFF"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_C_COMPILER=${{ matrix.compiler }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DSOFTTIMER_ENABLE_WARNINGS=ON
+          -DSOFTTIMER_WARNINGS_AS_ERRORS=ON
+          -DSOFTTIMER_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows MSVC Release
+
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure CMake
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run unit tests
+        run: ctest --test-dir build -C Release --output-on-failure
