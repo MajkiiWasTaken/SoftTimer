@@ -240,6 +240,84 @@ static void test_periodic_drift(void)
 }
 
 /**
+ * @brief Verify elapsed time preservation across pause and resume.
+ */
+static void test_pause_resume(void)
+{
+    softtimer_t timer;
+
+    softtimer_init(&timer);
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(softtimer_pause(&timer, 600));
+    assert(softtimer_is_paused(&timer));
+    assert(!softtimer_is_running(&timer));
+
+    /* A paused timer must not expire. */
+    assert(!softtimer_expired(&timer, 1000));
+
+    assert(softtimer_resume(&timer, 1100));
+    assert(!softtimer_is_paused(&timer));
+    assert(softtimer_is_running(&timer));
+
+    /* Only 400 ticks remain after resuming. */
+    assert(!softtimer_expired(&timer, 1499));
+    assert(softtimer_expired(&timer, 1500));
+}
+
+/**
+ * @brief Verify restarting a previously configured timer.
+ */
+static void test_restart(void)
+{
+    softtimer_t timer;
+
+    softtimer_init(&timer);
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(softtimer_restart(&timer, 500));
+
+    assert(!softtimer_expired(&timer, 1000));
+    assert(!softtimer_expired(&timer, 1499));
+    assert(softtimer_expired(&timer, 1500));
+
+    /* Verify that an expired timer can be restarted. */
+    assert(softtimer_restart(&timer, 2000));
+    assert(softtimer_expired(&timer, 3000));
+}
+
+/**
+ * @brief Verify rejection of invalid timer state transitions.
+ */
+static void test_invalid_transitions(void)
+{
+    softtimer_t timer;
+
+    softtimer_init(&timer);
+
+    assert(!softtimer_pause(&timer, 0));
+    assert(!softtimer_resume(&timer, 0));
+    assert(!softtimer_restart(&timer, 0));
+
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(!softtimer_resume(&timer, 100));
+    assert(softtimer_pause(&timer, 200));
+    assert(!softtimer_pause(&timer, 300));
+
+    softtimer_stop(&timer);
+
+    assert(!softtimer_is_paused(&timer));
+    assert(!softtimer_resume(&timer, 400));
+
+    /* A pending expiration must not be hidden by pausing. */
+    softtimer_start(&timer, 500, 100, SOFTTIMER_ONE_SHOT);
+
+    assert(!softtimer_pause(&timer, 600));
+    assert(softtimer_expired(&timer, 600));
+}
+
+/**
  * @brief Execute all software timer unit tests.
  *
  * @return Zero if all tests pass.
@@ -256,6 +334,9 @@ int main(void)
     test_one_shot_callback();
     test_no_callback();
     test_periodic_drift();
+    test_pause_resume();
+    test_restart();
+    test_invalid_transitions();
 
     printf("All SoftTimer tests passed.\n");
 

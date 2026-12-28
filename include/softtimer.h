@@ -42,14 +42,15 @@ typedef enum
  */
 typedef struct
 {
-    uint32_t start_time;            /**< Timer start timestamp. */
-    uint32_t interval;              /**< Timer interval in ticks. */
-    softtimer_mode_t mode;          /**< Timer operating mode. */
-    softtimer_callback_t callback;  /**< Expiration callback. */
-    void *context;                  /**< User-defined context */
-    bool running;                   /**< Timer running state. */
+    uint32_t start_time;           /**< Timer start timestamp. */
+    uint32_t interval;             /**< Timer interval in ticks. */
+    uint32_t paused_elapsed;       /**< Elapsed time before pausing. */
+    softtimer_mode_t mode;         /**< Timer operating mode. */
+    softtimer_callback_t callback; /**< Expiration callback. */
+    void *context;                 /**< User-defined context. */
+    bool running;                  /**< Timer running state. */
+    bool paused;                   /**< Timer paused state. */
 } softtimer_t;
-
 /**
  * @brief Initialize a software timer instance.
  *
@@ -146,5 +147,56 @@ void softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, v
  * @note Missed periods produce at most one callback per call.
  */
 void softtimer_process(softtimer_t *timer, uint32_t current_time);
+
+/**
+ * @brief Pause a running software timer.
+ *
+ * Timers with a pending expiration must be processed
+ * before they can be paused.
+ *
+ * @param timer Pointer to the timer instance.
+ * @param current_time Current system timestamp in ticks.
+ *
+ * @return true if the timer was successfully paused.
+ * @return false if the timer could not be paused.
+ */
+bool softtimer_pause(softtimer_t *timer, uint32_t current_time);
+
+/**
+ * @brief Resume a paused software timer.
+ *
+ * Preserves the elapsed time recorded before pausing.
+ *
+ * @param timer Pointer to the timer instance.
+ * @param current_time Current system timestamp in ticks.
+ *
+ * @return true if the timer was successfully resumed.
+ * @return false if the timer was not paused or is invalid.
+ */
+bool softtimer_resume(softtimer_t *timer, uint32_t current_time);
+
+/**
+ * @brief Restart a previously configured software timer.
+ *
+ * Preserves the configured interval, operating mode,
+ * callback and user context.
+ *
+ * @param timer Pointer to the timer instance.
+ * @param current_time Current system timestamp in ticks.
+ *
+ * @return true if the timer was successfully restarted.
+ * @return false if the timer is invalid or not configured.
+ */
+bool softtimer_restart(softtimer_t *timer, uint32_t current_time);
+
+/**
+ * @brief Check whether a software timer is paused.
+ *
+ * @param timer Pointer to the timer instance.
+ *
+ * @return true if the timer is paused.
+ * @return false otherwise.
+ */
+bool softtimer_is_paused(const softtimer_t *timer);
 
 #endif /* SOFTTIMER_H */

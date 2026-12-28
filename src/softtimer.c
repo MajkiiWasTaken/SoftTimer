@@ -23,6 +23,8 @@ void softtimer_init(softtimer_t *timer)
     timer->mode = SOFTTIMER_ONE_SHOT;
     timer->callback = NULL;
     timer->context = NULL;
+    timer->paused = false;
+    timer->paused_elapsed = 0;
     timer->running = false;
 }
 
@@ -60,14 +62,13 @@ void softtimer_stop(softtimer_t *timer)
         return;
     }
 
-    /* Preserve the configuration while deactivating the timer. */
+    /* Deactivate the timer and discard its paused state. */
     timer->running = false;
+    timer->paused = false;
+    timer->paused_elapsed = 0;
 }
 
-bool softtimer_expired(
-    softtimer_t *timer,
-    uint32_t current_time
-)
+bool softtimer_expired(softtimer_t *timer, uint32_t current_time)
 {
     /* Ignore invalid or inactive timer instances. */
     if (timer == NULL || !timer->running)
@@ -139,4 +140,73 @@ void softtimer_process(softtimer_t *timer, uint32_t current_time) {
     if (timer->callback != NULL) {
         timer->callback(timer->context);
     }
+}
+
+bool softtimer_pause(softtimer_t *timer, uint32_t current_time)
+{
+    if (timer == NULL || !timer->running)
+    {
+        return false;
+    }
+
+    uint32_t elapsed = current_time - timer->start_time;
+
+    /* Do not hide pending expiration events. */
+    if (elapsed >= timer->interval)
+    {
+        return false;
+    }
+
+    /* Preserve elapsed time before suspending execution. */
+    timer->paused_elapsed = elapsed;
+    timer->running = false;
+    timer->paused = true;
+
+    return true;
+}
+
+bool softtimer_resume(softtimer_t *timer, uint32_t current_time)
+{
+    if (timer == NULL || !timer->paused)
+    {
+        return false;
+    }
+
+    /*
+     * Reconstruct the start timestamp so the previously
+     * elapsed time is preserved.
+     */
+    timer->start_time = current_time - timer->paused_elapsed;
+
+    timer->paused_elapsed = 0;
+    timer->paused = false;
+    timer->running = true;
+
+    return true;
+}
+
+bool softtimer_restart(softtimer_t *timer, uint32_t current_time)
+{
+    /* A timer must have a valid interval before restarting. */
+    if (timer == NULL || timer->interval == 0)
+    {
+        return false;
+    }
+
+    timer->start_time = current_time;
+    timer->paused_elapsed = 0;
+    timer->paused = false;
+    timer->running = true;
+
+    return true;
+}
+
+bool softtimer_is_paused(const softtimer_t *timer)
+{
+    if (timer == NULL)
+    {
+        return false;
+    }
+
+    return timer->paused;
 }
