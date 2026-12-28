@@ -10,62 +10,71 @@
 #include <stddef.h>
 #include <stdio.h>
 
-void softtimer_init(softtimer_t *timer)
+softtimer_result_t softtimer_init(softtimer_t *timer)
 {
     if (timer == NULL)
     {
-        return;
+        return SOFTTIMER_ERROR_NULL_POINTER;
     }
 
     /* Initialize the timer to its default inactive state. */
     timer->start_time = 0;
     timer->interval = 0;
+    timer->paused_elapsed = 0;
     timer->mode = SOFTTIMER_ONE_SHOT;
     timer->callback = NULL;
     timer->context = NULL;
-    timer->paused = false;
-    timer->paused_elapsed = 0;
     timer->running = false;
+    timer->paused = false;
+
+    return SOFTTIMER_OK;
 }
 
-void softtimer_start(
-    softtimer_t *timer,
-    uint32_t current_time,
-    uint32_t interval,
-    softtimer_mode_t mode
-)
-{
-    /* Reject invalid timer instances and zero-length intervals. */
-    if (timer == NULL || interval == 0)
-    {
-        return;
-    }
-
-    /* Ensure that the requested operating mode is supported. */
-    if (mode != SOFTTIMER_ONE_SHOT &&
-        mode != SOFTTIMER_PERIODIC)
-    {
-        return;
-    }
-
-    /* Configure and activate the timer. */
-    timer->start_time = current_time;
-    timer->interval = interval;
-    timer->mode = mode;
-    timer->running = true;
-}
-
-void softtimer_stop(softtimer_t *timer)
+softtimer_result_t softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interval, softtimer_mode_t mode)
 {
     if (timer == NULL)
     {
-        return;
+        return SOFTTIMER_ERROR_NULL_POINTER;
+    }
+
+    if (interval == 0)
+    {
+        return SOFTTIMER_ERROR_INVALID_INTERVAL;
+    }
+
+    if (mode != SOFTTIMER_ONE_SHOT &&
+        mode != SOFTTIMER_PERIODIC)
+    {
+        return SOFTTIMER_ERROR_INVALID_MODE;
+    }
+
+    /*
+     * Modify the timer configuration only after all
+     * input parameters have been validated.
+     */
+    timer->start_time = current_time;
+    timer->interval = interval;
+    timer->mode = mode;
+    timer->paused_elapsed = 0;
+    timer->paused = false;
+    timer->running = true;
+
+    return SOFTTIMER_OK;
+}
+
+softtimer_result_t softtimer_stop(softtimer_t *timer)
+{
+    if (timer == NULL)
+    {
+        return SOFTTIMER_ERROR_NULL_POINTER;
     }
 
     /* Deactivate the timer and discard its paused state. */
     timer->running = false;
     timer->paused = false;
     timer->paused_elapsed = 0;
+
+    return SOFTTIMER_OK;
 }
 
 bool softtimer_expired(softtimer_t *timer, uint32_t current_time)
@@ -120,41 +129,57 @@ bool softtimer_is_running(const softtimer_t *timer)
     return timer->running;
 }
 
-void softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context) {
-    if (timer == NULL) {
-        return;
+softtimer_result_t softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context)
+{
+    if (timer == NULL)
+    {
+        return SOFTTIMER_ERROR_NULL_POINTER;
     }
 
-    /* Store callback and its user-defined context */
+    /* Store the callback and its user-defined context. */
     timer->callback = callback;
     timer->context = context;
+
+    return SOFTTIMER_OK;
 }
 
-void softtimer_process(softtimer_t *timer, uint32_t current_time) {
-    /* Process expiration using the existing timer logic */
-    if (!softtimer_expired(timer, current_time)) {
-        return;
-    }
-
-    /* Execute the registered callback if available */
-    if (timer->callback != NULL) {
-        timer->callback(timer->context);
-    }
-}
-
-bool softtimer_pause(softtimer_t *timer, uint32_t current_time)
+softtimer_result_t softtimer_process(softtimer_t *timer, uint32_t current_time)
 {
-    if (timer == NULL || !timer->running)
+    if (timer == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
+    }
+
+    if (softtimer_expired(timer, current_time))
+    {
+        /* Execute the registered callback if available. */
+        if (timer->callback != NULL)
+        {
+            timer->callback(timer->context);
+        }
+    }
+
+    return SOFTTIMER_OK;
+}
+
+softtimer_result_t softtimer_pause(softtimer_t *timer, uint32_t current_time)
+{
+    if (timer == NULL)
+    {
+        return SOFTTIMER_ERROR_NULL_POINTER;
+    }
+
+    if (!timer->running)
+    {
+        return SOFTTIMER_ERROR_INVALID_STATE;
     }
 
     uint32_t elapsed = current_time - timer->start_time;
 
-    /* Do not hide pending expiration events. */
+    /* Prevent pending expiration events from being hidden. */
     if (elapsed >= timer->interval)
     {
-        return false;
+        return SOFTTIMER_ERROR_PENDING_EXPIRATION;
     }
 
     /* Preserve elapsed time before suspending execution. */
@@ -162,19 +187,24 @@ bool softtimer_pause(softtimer_t *timer, uint32_t current_time)
     timer->running = false;
     timer->paused = true;
 
-    return true;
+    return SOFTTIMER_OK;
 }
 
-bool softtimer_resume(softtimer_t *timer, uint32_t current_time)
+softtimer_result_t softtimer_resume(softtimer_t *timer, uint32_t current_time)
 {
-    if (timer == NULL || !timer->paused)
+    if (timer == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
+    }
+
+    if (!timer->paused)
+    {
+        return SOFTTIMER_ERROR_INVALID_STATE;
     }
 
     /*
-     * Reconstruct the start timestamp so the previously
-     * elapsed time is preserved.
+     * Reconstruct the start timestamp to preserve
+     * the previously elapsed time.
      */
     timer->start_time = current_time - timer->paused_elapsed;
 
@@ -182,23 +212,28 @@ bool softtimer_resume(softtimer_t *timer, uint32_t current_time)
     timer->paused = false;
     timer->running = true;
 
-    return true;
+    return SOFTTIMER_OK;
 }
 
-bool softtimer_restart(softtimer_t *timer, uint32_t current_time)
+softtimer_result_t softtimer_restart(softtimer_t *timer, uint32_t current_time)
 {
-    /* A timer must have a valid interval before restarting. */
-    if (timer == NULL || timer->interval == 0)
+    if (timer == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
     }
 
+    if (timer->interval == 0)
+    {
+        return SOFTTIMER_ERROR_NOT_CONFIGURED;
+    }
+
+    /* Restart the timer while preserving its configuration. */
     timer->start_time = current_time;
     timer->paused_elapsed = 0;
     timer->paused = false;
     timer->running = true;
 
-    return true;
+    return SOFTTIMER_OK;
 }
 
 bool softtimer_is_paused(const softtimer_t *timer)
@@ -269,4 +304,49 @@ bool softtimer_get_remaining(const softtimer_t *timer, uint32_t current_time, ui
     }
 
     return true;
+}
+
+const char *softtimer_result_to_string(softtimer_result_t result)
+{
+    switch (result)
+    {
+        case SOFTTIMER_OK:
+            return "Success";
+
+        case SOFTTIMER_ERROR_NULL_POINTER:
+            return "Null pointer";
+
+        case SOFTTIMER_ERROR_INVALID_INTERVAL:
+            return "Invalid timer interval";
+
+        case SOFTTIMER_ERROR_INVALID_MODE:
+            return "Invalid timer mode";
+
+        case SOFTTIMER_ERROR_INVALID_STATE:
+            return "Invalid state";
+
+        case SOFTTIMER_ERROR_NOT_CONFIGURED:
+            return "Timer not configured";
+
+        case SOFTTIMER_ERROR_PENDING_EXPIRATION:
+            return "Pending timer expiration";
+
+        case SOFTTIMER_ERROR_INVALID_CAPACITY:
+            return "Invalid manager capacity";
+
+        case SOFTTIMER_ERROR_CAPACITY_EXCEEDED:
+            return "Manager capacity exceeded";
+
+        case SOFTTIMER_ERROR_ALREADY_REGISTERED:
+            return "Timer already registered";
+
+        case SOFTTIMER_ERROR_NOT_FOUND:
+            return "Timer not found";
+
+        case SOFTTIMER_ERROR_BUSY:
+            return "Manager busy";
+
+        default:
+            return "Unknown error";
+    }
 }

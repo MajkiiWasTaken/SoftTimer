@@ -7,11 +7,31 @@
 
 #include "softtimer_manager.h"
 
-bool softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity)
+/**
+ * @brief Validate the internal manager configuration.
+ *
+ * @param manager Pointer to the manager instance.
+ *
+ * @return true if the manager configuration is valid.
+ */
+static bool manager_is_valid(const softtimer_manager_t *manager)
 {
-    if (manager == NULL || storage == NULL || capacity == 0)
+    return manager != NULL &&
+           manager->timers != NULL &&
+           manager->capacity > 0 &&
+           manager->count <= manager->capacity;
+}
+
+softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity)
+{
+    if (manager == NULL || storage == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
+    }
+
+    if (capacity == 0)
+    {
+        return SOFTTIMER_ERROR_INVALID_CAPACITY;
     }
 
     /* Initialize the manager using caller-provided storage. */
@@ -20,19 +40,24 @@ bool softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage,
     manager->count = 0;
     manager->processing = false;
 
-    return true;
+    return SOFTTIMER_OK;
 }
 
-bool softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer)
+softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer)
 {
     if (manager == NULL || timer == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
     }
 
-    if (manager->processing || manager->count >= manager->capacity)
+    if (!manager_is_valid(manager))
     {
-        return false;
+        return SOFTTIMER_ERROR_INVALID_STATE;
+    }
+
+    if (manager->processing)
+    {
+        return SOFTTIMER_ERROR_BUSY;
     }
 
     /* Prevent duplicate timer registrations. */
@@ -40,26 +65,36 @@ bool softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer)
     {
         if (manager->timers[i] == timer)
         {
-            return false;
+            return SOFTTIMER_ERROR_ALREADY_REGISTERED;
         }
+    }
+
+    if (manager->count >= manager->capacity)
+    {
+        return SOFTTIMER_ERROR_CAPACITY_EXCEEDED;
     }
 
     manager->timers[manager->count] = timer;
     manager->count++;
 
-    return true;
+    return SOFTTIMER_OK;
 }
 
-bool softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer)
+softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer)
 {
     if (manager == NULL || timer == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
+    }
+
+    if (!manager_is_valid(manager))
+    {
+        return SOFTTIMER_ERROR_INVALID_STATE;
     }
 
     if (manager->processing)
     {
-        return false;
+        return SOFTTIMER_ERROR_BUSY;
     }
 
     for (size_t i = 0; i < manager->count; i++)
@@ -78,37 +113,52 @@ bool softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer)
             manager->count--;
             manager->timers[manager->count] = NULL;
 
-            return true;
+            return SOFTTIMER_OK;
         }
     }
 
-    return false;
+    return SOFTTIMER_ERROR_NOT_FOUND;
 }
 
-bool softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time)
+softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time)
 {
-    if (manager == NULL || manager->processing)
+    if (manager == NULL)
     {
-        return false;
+        return SOFTTIMER_ERROR_NULL_POINTER;
     }
 
-    /*
-     * Prevent recursive processing and registry
-     * modifications from within callbacks.
-     */
+    if (!manager_is_valid(manager))
+    {
+        return SOFTTIMER_ERROR_INVALID_STATE;
+    }
+
+    if (manager->processing)
+    {
+        return SOFTTIMER_ERROR_BUSY;
+    }
+
+    /* Prevent recursive manager processing. */
     manager->processing = true;
 
     for (size_t i = 0; i < manager->count; i++)
     {
-        softtimer_process(
+        softtimer_result_t result = softtimer_process(
             manager->timers[i],
             current_time
         );
+
+        if (result != SOFTTIMER_OK)
+        {
+            /* Release the processing state before returning. */
+            manager->processing = false;
+
+            return result;
+        }
     }
 
     manager->processing = false;
 
-    return true;
+    return SOFTTIMER_OK;
 }
 
 size_t softtimer_manager_get_count(const softtimer_manager_t *manager)
@@ -120,3 +170,4 @@ size_t softtimer_manager_get_count(const softtimer_manager_t *manager)
 
     return manager->count;
 }
+

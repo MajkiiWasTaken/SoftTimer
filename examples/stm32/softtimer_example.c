@@ -42,46 +42,67 @@ static void led_callback(void *context)
 
 bool softtimer_example_init(void)
 {
-    if (!softtimer_manager_init(
+    /* Initialize the software timer manager. */
+    if (softtimer_manager_init(
         &manager,
         timer_storage,
         TIMER_CAPACITY
-    ))
+    ) != SOFTTIMER_OK)
     {
         return false;
     }
 
-    /* Initialize and register the LED timer. */
-    softtimer_init(&led_timer);
+    /* Initialize the LED timer instance. */
+    if (softtimer_init(&led_timer) != SOFTTIMER_OK)
+    {
+        return false;
+    }
 
-    softtimer_set_callback(
+    /* Register the LED expiration callback. */
+    if (softtimer_set_callback(
         &led_timer,
         led_callback,
         NULL
-    );
+    ) != SOFTTIMER_OK)
+    {
+        return false;
+    }
 
-    if (!softtimer_manager_add(&manager, &led_timer))
+    /* Register the LED timer with the manager. */
+    if (softtimer_manager_add(
+        &manager,
+        &led_timer
+    ) != SOFTTIMER_OK)
     {
         return false;
     }
 
     /* Start the timer using the STM32 HAL time base. */
-    softtimer_start(
+    if (softtimer_start(
         &led_timer,
         HAL_GetTick(),
         LED_INTERVAL_MS,
         SOFTTIMER_PERIODIC
-    );
+    ) != SOFTTIMER_OK)
+    {
+        return false;
+    }
 
     return true;
 }
 
 void softtimer_example_process(void)
 {
-    softtimer_manager_process(
+    softtimer_result_t result = softtimer_manager_process(
         &manager,
         HAL_GetTick()
     );
+
+    /* Delegate processing failures to the application error handler. */
+    if (result != SOFTTIMER_OK)
+    {
+        Error_Handler();
+    }
 }
 
 #endif /* SOFTTIMER_STM32_EXAMPLE */

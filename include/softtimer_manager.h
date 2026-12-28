@@ -34,10 +34,13 @@ typedef struct
  * @param storage Array used to store registered timer pointers.
  * @param capacity Number of elements in the storage array.
  *
- * @return true if initialization succeeded.
- * @return false if the arguments are invalid.
+ * @retval SOFTTIMER_OK Initialization succeeded.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Invalid pointer argument.
+ * @retval SOFTTIMER_ERROR_INVALID_CAPACITY Capacity is zero.
+ *
+ * @note Must not be called while the manager is processing.
  */
-bool softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity);
+softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity);
 
 /**
  * @brief Register a software timer.
@@ -48,10 +51,14 @@ bool softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage,
  * @param manager Pointer to the initialized manager instance.
  * @param timer Pointer to the initialized timer instance.
  *
- * @return true if the timer was registered.
- * @return false if registration failed.
+ * @retval SOFTTIMER_OK Timer registered successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Invalid pointer argument.
+ * @retval SOFTTIMER_ERROR_INVALID_STATE Manager state is invalid.
+ * @retval SOFTTIMER_ERROR_BUSY Manager is processing.
+ * @retval SOFTTIMER_ERROR_ALREADY_REGISTERED Timer is already registered.
+ * @retval SOFTTIMER_ERROR_CAPACITY_EXCEEDED Manager storage is full.
  */
-bool softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer);
+softtimer_result_t softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer);
 
 /**
  * @brief Remove a registered software timer.
@@ -61,10 +68,13 @@ bool softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer);
  * @param manager Pointer to the initialized manager instance.
  * @param timer Pointer to the timer instance.
  *
- * @return true if the timer was removed.
- * @return false if removal failed.
+ * @retval SOFTTIMER_OK Timer removed successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Invalid pointer argument.
+ * @retval SOFTTIMER_ERROR_INVALID_STATE Manager state is invalid.
+ * @retval SOFTTIMER_ERROR_BUSY Manager is processing.
+ * @retval SOFTTIMER_ERROR_NOT_FOUND Timer is not registered.
  */
-bool softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer);
+softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer);
 
 /**
  * @brief Process all registered software timers.
@@ -72,13 +82,16 @@ bool softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer);
  * @param manager Pointer to the initialized manager instance.
  * @param current_time Current system timestamp in ticks.
  *
- * @return true if processing succeeded.
- * @return false if the manager is invalid or already processing.
+ * @retval SOFTTIMER_OK Processing succeeded.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Manager pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_STATE Manager state is invalid.
+ * @retval SOFTTIMER_ERROR_BUSY Manager is already processing.
  *
- * @note Callbacks must not reinitialize or modify the manager's
- *       timer registry during processing.
+ * @return Timer processing error if an individual timer fails.
+ *
+ * @note Recursive processing and registry modifications are prohibited.
  */
-bool softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time);
+softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time);
 
 /**
  * @brief Get the number of registered software timers.

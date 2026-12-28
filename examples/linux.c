@@ -34,6 +34,35 @@ typedef struct
 } timer_context_t;
 
 /**
+ * @brief Check an operation result and report errors.
+ *
+ * @param operation Description of the performed operation.
+ * @param result SoftTimer operation result code.
+ *
+ * @return true if the operation succeeded.
+ * @return false otherwise.
+ */
+static bool check_result(
+    const char *operation,
+    softtimer_result_t result
+)
+{
+    if (result == SOFTTIMER_OK)
+    {
+        return true;
+    }
+
+    fprintf(
+        stderr,
+        "[ERROR] %s: %s\n",
+        operation,
+        softtimer_result_to_string(result)
+    );
+
+    return false;
+}
+
+/**
  * @brief Retrieve the current monotonic timestamp.
  *
  * @param timestamp Pointer to the timestamp output in milliseconds.
@@ -89,32 +118,64 @@ int main(void)
         .current_time = 0
     };
 
-    if (!softtimer_manager_init(
-        &manager,
-        timer_storage,
-        TIMER_CAPACITY
+    /* Initialize the software timer manager. */
+    if (!check_result(
+        "Initialize timer manager",
+        softtimer_manager_init(
+            &manager,
+            timer_storage,
+            TIMER_CAPACITY
+        )
     ))
     {
         return 1;
     }
 
-    softtimer_init(&timer_a);
-    softtimer_init(&timer_b);
+    /* Initialize both timer instances. */
+    if (!check_result("Initialize Timer A", softtimer_init(&timer_a)) ||
+        !check_result("Initialize Timer B", softtimer_init(&timer_b)))
+    {
+        return 1;
+    }
 
-    softtimer_set_callback(
-        &timer_a,
-        timer_callback,
-        &context_a
-    );
+    /* Register timer expiration callbacks. */
+    if (!check_result(
+        "Configure Timer A callback",
+        softtimer_set_callback(
+            &timer_a,
+            timer_callback,
+            &context_a
+        )
+    ))
+    {
+        return 1;
+    }
 
-    softtimer_set_callback(
-        &timer_b,
-        timer_callback,
-        &context_b
-    );
+    if (!check_result(
+        "Configure Timer B callback",
+        softtimer_set_callback(
+            &timer_b,
+            timer_callback,
+            &context_b
+        )
+    ))
+    {
+        return 1;
+    }
 
-    if (!softtimer_manager_add(&manager, &timer_a) ||
-        !softtimer_manager_add(&manager, &timer_b))
+    /* Register both timers with the manager. */
+    if (!check_result(
+        "Register Timer A",
+        softtimer_manager_add(&manager, &timer_a)
+    ))
+    {
+        return 1;
+    }
+
+    if (!check_result(
+        "Register Timer B",
+        softtimer_manager_add(&manager, &timer_b)
+    ))
     {
         return 1;
     }
@@ -128,9 +189,33 @@ int main(void)
         return 1;
     }
 
-    /* Start both timers using a relative monotonic timestamp. */
-    softtimer_start(&timer_a, 0, 1000, SOFTTIMER_PERIODIC);
-    softtimer_start(&timer_b, 0, 5000, SOFTTIMER_ONE_SHOT);
+    /* Start the periodic timer. */
+    if (!check_result(
+        "Start Timer A",
+        softtimer_start(
+            &timer_a,
+            0,
+            1000,
+            SOFTTIMER_PERIODIC
+        )
+    ))
+    {
+        return 1;
+    }
+
+    /* Start the one-shot timer. */
+    if (!check_result(
+        "Start Timer B",
+        softtimer_start(
+            &timer_b,
+            0,
+            5000,
+            SOFTTIMER_ONE_SHOT
+        )
+    ))
+    {
+        return 1;
+    }
 
     printf("SoftTimer Linux example started.\n\n");
 
@@ -147,10 +232,18 @@ int main(void)
 
         uint32_t elapsed = current_time - start_time;
 
+        /* Update the timestamp available to each callback. */
         context_a.current_time = elapsed;
         context_b.current_time = elapsed;
 
-        softtimer_manager_process(&manager, elapsed);
+        /* Process all registered software timers. */
+        if (!check_result(
+            "Process timer manager",
+            softtimer_manager_process(&manager, elapsed)
+        ))
+        {
+            return 1;
+        }
 
         if (elapsed >= EXAMPLE_DURATION_MS)
         {

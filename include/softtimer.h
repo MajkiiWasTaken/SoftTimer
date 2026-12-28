@@ -46,6 +46,25 @@ typedef enum
 } softtimer_state_t;
 
 /**
+ * @brief Available SoftTimer operation result codes.
+ */
+typedef enum
+{
+    SOFTTIMER_OK = 0,                   /**< Operation succeeded. */
+    SOFTTIMER_ERROR_NULL_POINTER,       /**< Null pointer argument. */
+    SOFTTIMER_ERROR_INVALID_INTERVAL,   /**< Invalid timer interval. */
+    SOFTTIMER_ERROR_INVALID_MODE,       /**< Invalid operating mode. */
+    SOFTTIMER_ERROR_INVALID_STATE,      /**< Invalid timer state. */
+    SOFTTIMER_ERROR_NOT_CONFIGURED,      /**< Timer is not configured. */
+    SOFTTIMER_ERROR_PENDING_EXPIRATION, /**< Timer expiration is pending. */
+    SOFTTIMER_ERROR_INVALID_CAPACITY,   /**< Invalid manager capacity. */
+    SOFTTIMER_ERROR_CAPACITY_EXCEEDED,  /**< Manager capacity exceeded. */
+    SOFTTIMER_ERROR_ALREADY_REGISTERED,/**< Timer is already registered. */
+    SOFTTIMER_ERROR_NOT_FOUND,          /**< Timer was not found. */
+    SOFTTIMER_ERROR_BUSY                /**< Manager is currently processing. */
+} softtimer_result_t;
+
+/**
  * @brief Software timer instance.
  *
  * Each instance maintains its own timing information and
@@ -62,6 +81,18 @@ typedef struct
     bool running;                  /**< Timer running state. */
     bool paused;                   /**< Timer paused state. */
 } softtimer_t;
+
+/**
+ * @brief Convert a SoftTimer result code to a readable string.
+ *
+ * @param result Operation result code.
+ *
+ * @return Pointer to a static constant result description.
+ *
+ * @note The returned string must not be modified or freed.
+ */
+const char *softtimer_result_to_string(softtimer_result_t result);
+
 /**
  * @brief Initialize a software timer instance.
  *
@@ -70,7 +101,7 @@ typedef struct
  *
  * @param timer Pointer to the timer instance.
  */
-void softtimer_init(softtimer_t *timer);
+softtimer_result_t softtimer_init(softtimer_t *timer);
 
 /**
  * @brief Start or restart a software timer.
@@ -82,8 +113,13 @@ void softtimer_init(softtimer_t *timer);
  * @param current_time Current system timestamp in ticks.
  * @param interval Timer interval in ticks.
  * @param mode Timer operating mode.
+ *
+ * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
+ * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
  */
-void softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interval, softtimer_mode_t mode);
+softtimer_result_t softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interval, softtimer_mode_t mode);
 
 /**
  * @brief Stop a running software timer.
@@ -92,8 +128,13 @@ void softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interva
  * events are no longer generated.
  *
  * @param timer Pointer to the timer instance.
+ *
+ * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
+ * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
  */
-void softtimer_stop(softtimer_t *timer);
+softtimer_result_t softtimer_stop(softtimer_t *timer);
 
 /**
  * @brief Check and process timer expiration.
@@ -134,8 +175,13 @@ bool softtimer_is_running(const softtimer_t *timer);
  * @param timer Pointer to the initialized timer instance.
  * @param callback Function called upon timer expiration.
  * @param context User-defined context passed to the callback.
+ *
+ * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
+ * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
  */
-void softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context);
+softtimer_result_t softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context);
 
 /**
  * @brief Process a software timer and execute its callback.
@@ -146,10 +192,15 @@ void softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, v
  * @param timer Pointer to the timer instance.
  * @param current_time Current system timestamp in ticks.
  *
+ * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
+ * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
+ *
  * @note Callbacks execute synchronously and should not block.
  * @note Missed periods produce at most one callback per call.
  */
-void softtimer_process(softtimer_t *timer, uint32_t current_time);
+softtimer_result_t softtimer_process(softtimer_t *timer, uint32_t current_time);
 
 /**
  * @brief Pause a running software timer.
@@ -160,10 +211,12 @@ void softtimer_process(softtimer_t *timer, uint32_t current_time);
  * @param timer Pointer to the timer instance.
  * @param current_time Current system timestamp in ticks.
  *
- * @return true if the timer was successfully paused.
- * @return false if the timer could not be paused.
+ * @retval SOFTTIMER_OK Timer paused successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_STATE Timer is not running.
+ * @retval SOFTTIMER_ERROR_PENDING_EXPIRATION Timer expiration is pending.
  */
-bool softtimer_pause(softtimer_t *timer, uint32_t current_time);
+softtimer_result_t softtimer_pause(softtimer_t *timer, uint32_t current_time);
 
 /**
  * @brief Resume a paused software timer.
@@ -173,10 +226,11 @@ bool softtimer_pause(softtimer_t *timer, uint32_t current_time);
  * @param timer Pointer to the timer instance.
  * @param current_time Current system timestamp in ticks.
  *
- * @return true if the timer was successfully resumed.
- * @return false if the timer was not paused or is invalid.
+ * @retval SOFTTIMER_OK Timer resumed successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_INVALID_STATE Timer is not paused.
  */
-bool softtimer_resume(softtimer_t *timer, uint32_t current_time);
+softtimer_result_t softtimer_resume(softtimer_t *timer, uint32_t current_time);
 
 /**
  * @brief Restart a previously configured software timer.
@@ -187,10 +241,11 @@ bool softtimer_resume(softtimer_t *timer, uint32_t current_time);
  * @param timer Pointer to the timer instance.
  * @param current_time Current system timestamp in ticks.
  *
- * @return true if the timer was successfully restarted.
- * @return false if the timer is invalid or not configured.
+ * @retval SOFTTIMER_OK Timer restarted successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
+ * @retval SOFTTIMER_ERROR_NOT_CONFIGURED Timer has no configured interval.
  */
-bool softtimer_restart(softtimer_t *timer, uint32_t current_time);
+softtimer_result_t softtimer_restart(softtimer_t *timer, uint32_t current_time);
 
 /**
  * @brief Check whether a software timer is paused.

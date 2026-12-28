@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(SoftTimer
-    VERSION 0.6.0
+    VERSION 0.8.0
     LANGUAGES C
 )
 
@@ -12,6 +12,71 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 # Generate compilation information for language servers.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Configure optional code quality checks.
+option(SOFTTIMER_ENABLE_WARNINGS
+    "Enable strict compiler warnings"
+    ON
+)
+
+option(SOFTTIMER_WARNINGS_AS_ERRORS
+    "Treat compiler warnings as errors"
+    OFF
+)
+
+option(SOFTTIMER_ENABLE_SANITIZERS
+    "Enable AddressSanitizer and UndefinedBehaviorSanitizer"
+    OFF
+)
+
+# Configure GCC and Clang compiler diagnostics.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+
+    if(SOFTTIMER_ENABLE_WARNINGS)
+        add_compile_options(
+            -Wall
+            -Wextra
+            -Wpedantic
+            -Wshadow
+            -Wconversion
+            -Wsign-conversion
+            -Wstrict-prototypes
+            -Wmissing-prototypes
+        )
+    endif()
+
+    if(SOFTTIMER_WARNINGS_AS_ERRORS)
+        add_compile_options(-Werror)
+    endif()
+
+endif()
+
+# Enable runtime memory and undefined behavior checks.
+if(SOFTTIMER_ENABLE_SANITIZERS)
+
+    if(CMAKE_CROSSCOMPILING)
+        message(FATAL_ERROR
+            "Sanitizers require a supported native build environment."
+        )
+    endif()
+
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        add_compile_options(
+            -fsanitize=address,undefined
+            -fno-omit-frame-pointer
+            -fno-sanitize-recover=all
+        )
+
+        add_link_options(
+            -fsanitize=address,undefined
+        )
+    else()
+        message(FATAL_ERROR
+            "Sanitizers are not supported by the selected compiler."
+        )
+    endif()
+
+endif()
 
 # Build the SoftTimer static library.
 add_library(softtimer STATIC
@@ -61,7 +126,3 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         softtimer
     )
 endif()
-
-target_compile_definitions(your_stm32_target PRIVATE
-    SOFTTIMER_STM32_EXAMPLE
-)
