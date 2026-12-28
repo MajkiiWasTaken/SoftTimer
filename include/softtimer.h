@@ -16,6 +16,13 @@
 #include <stdbool.h>
 
 /**
+ * Timer expiration callback function
+ *
+ * @param context User-defined context passed to the callback
+ */
+typedef void (*softtimer_callback_t)(void *context);
+
+/**
  * @brief Available timer operating modes.
  */
 typedef enum
@@ -35,10 +42,12 @@ typedef enum
  */
 typedef struct
 {
-    uint32_t start_time;    /**< Timer start timestamp. */
-    uint32_t interval;      /**< Timer interval in ticks. */
-    softtimer_mode_t mode;  /**< Timer operating mode. */
-    bool running;           /**< Timer running state. */
+    uint32_t start_time;            /**< Timer start timestamp. */
+    uint32_t interval;              /**< Timer interval in ticks. */
+    softtimer_mode_t mode;          /**< Timer operating mode. */
+    softtimer_callback_t callback;  /**< Expiration callback. */
+    void *context;                  /**< User-defined context */
+    bool running;                   /**< Timer running state. */
 } softtimer_t;
 
 /**
@@ -112,5 +121,30 @@ bool softtimer_expired(
  * @return false if the timer is stopped or invalid.
  */
 bool softtimer_is_running(const softtimer_t *timer);
+
+/**
+ * @brief Register a timer expiration callback.
+ *
+ * Passing NULL as the callback disables callback execution.
+ *
+ * @param timer Pointer to the initialized timer instance.
+ * @param callback Function called upon timer expiration.
+ * @param context User-defined context passed to the callback.
+ */
+void softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context);
+
+/**
+ * @brief Process a software timer and execute its callback.
+ *
+ * Checks the timer for expiration and executes the registered
+ * callback if an expiration event occurs.
+ *
+ * @param timer Pointer to the timer instance.
+ * @param current_time Current system timestamp in ticks.
+ *
+ * @note Callbacks execute synchronously and should not block.
+ * @note Missed periods produce at most one callback per call.
+ */
+void softtimer_process(softtimer_t *timer, uint32_t current_time);
 
 #endif /* SOFTTIMER_H */

@@ -8,6 +8,7 @@
 #include "softtimer.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 void softtimer_init(softtimer_t *timer)
 {
@@ -20,6 +21,8 @@ void softtimer_init(softtimer_t *timer)
     timer->start_time = 0;
     timer->interval = 0;
     timer->mode = SOFTTIMER_ONE_SHOT;
+    timer->callback = NULL;
+    timer->context = NULL;
     timer->running = false;
 }
 
@@ -114,4 +117,26 @@ bool softtimer_is_running(const softtimer_t *timer)
     }
 
     return timer->running;
+}
+
+void softtimer_set_callback(softtimer_t *timer, softtimer_callback_t callback, void *context) {
+    if (timer == NULL) {
+        return;
+    }
+
+    /* Store callback and its user-defined context */
+    timer->callback = callback;
+    timer->context = context;
+}
+
+void softtimer_process(softtimer_t *timer, uint32_t current_time) {
+    /* Process expiration using the existing timer logic */
+    if (!softtimer_expired(timer, current_time)) {
+        return;
+    }
+
+    /* Execute the registered callback if available */
+    if (timer->callback != NULL) {
+        timer->callback(timer->context);
+    }
 }
