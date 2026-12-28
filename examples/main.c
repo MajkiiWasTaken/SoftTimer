@@ -1,16 +1,24 @@
 /**
  * @file main.c
- * @brief Demonstration of software timer callbacks.
+ * @brief Demonstration of the software timer manager.
  */
 
 #include <stdio.h>
 
 #include "softtimer.h"
+#include "softtimer_manager.h"
+
+#define TIMER_CAPACITY 4
+
+static softtimer_manager_t manager;
+
+static softtimer_t timer_a;
+static softtimer_t timer_b;
+
+static softtimer_t *timer_storage[TIMER_CAPACITY];
 
 /**
  * @brief Print the name of an expired timer.
- *
- * @param context Pointer to the timer name.
  */
 static void timer_callback(void *context)
 {
@@ -21,42 +29,43 @@ static void timer_callback(void *context)
 
 int main(void)
 {
-    softtimer_t timer_a;
-    softtimer_t timer_b;
+    static char name_a[] = "Timer A";
+    static char name_b[] = "Timer B";
 
-    char name_a[] = "Timer A";
-    char name_b[] = "Timer B";
+    if (!softtimer_manager_init(
+        &manager,
+        timer_storage,
+        TIMER_CAPACITY
+    ))
+    {
+        return 1;
+    }
 
     softtimer_init(&timer_a);
     softtimer_init(&timer_b);
 
-    /* Register callbacks for both timer instances. */
     softtimer_set_callback(&timer_a, timer_callback, name_a);
     softtimer_set_callback(&timer_b, timer_callback, name_b);
 
-    /* Configure a periodic 500 ms timer. */
-    softtimer_start(
-        &timer_a,
-        0,
-        500,
-        SOFTTIMER_PERIODIC
+    if (!softtimer_manager_add(&manager, &timer_a) ||
+        !softtimer_manager_add(&manager, &timer_b))
+    {
+        return 1;
+    }
+
+    softtimer_start(&timer_a, 0, 500, SOFTTIMER_PERIODIC);
+    softtimer_start(&timer_b, 0, 2000, SOFTTIMER_ONE_SHOT);
+
+    printf(
+        "Registered timers: %zu\n",
+        softtimer_manager_get_count(&manager)
     );
 
-    /* Configure a one-shot 2000 ms timer. */
-    softtimer_start(
-        &timer_b,
-        0,
-        2000,
-        SOFTTIMER_ONE_SHOT
-    );
-
-    /* Simulate a system clock advancing in 100 ms steps. */
     for (uint32_t now = 0; now <= 3000; now += 100)
     {
         printf("Time: %u ms\n", (unsigned)now);
 
-        softtimer_process(&timer_a, now);
-        softtimer_process(&timer_b, now);
+        softtimer_manager_process(&manager, now);
     }
 
     return 0;

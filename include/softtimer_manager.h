@@ -37,11 +37,7 @@ typedef struct
  * @return true if initialization succeeded.
  * @return false if the arguments are invalid.
  */
-bool softtimer_manager_init(
-    softtimer_manager_t *manager,
-    softtimer_t **storage,
-    size_t capacity
-);
+bool softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity);
 
 /**
  * @brief Register a software timer.
@@ -55,10 +51,7 @@ bool softtimer_manager_init(
  * @return true if the timer was registered.
  * @return false if registration failed.
  */
-bool softtimer_manager_add(
-    softtimer_manager_t *manager,
-    softtimer_t *timer
-);
+bool softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer);
 
 /**
  * @brief Remove a registered software timer.
@@ -71,10 +64,7 @@ bool softtimer_manager_add(
  * @return true if the timer was removed.
  * @return false if removal failed.
  */
-bool softtimer_manager_remove(
-    softtimer_manager_t *manager,
-    softtimer_t *timer
-);
+bool softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer);
 
 /**
  * @brief Process all registered software timers.
@@ -88,10 +78,7 @@ bool softtimer_manager_remove(
  * @note Callbacks must not reinitialize or modify the manager's
  *       timer registry during processing.
  */
-bool softtimer_manager_process(
-    softtimer_manager_t *manager,
-    uint32_t current_time
-);
+bool softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time);
 
 /**
  * @brief Get the number of registered software timers.
@@ -100,8 +87,6 @@ bool softtimer_manager_process(
  *
  * @return Number of registered timers, or zero if invalid.
  */
-size_t softtimer_manager_get_count(
-    const softtimer_manager_t *manager
-);
+size_t softtimer_manager_get_count(const softtimer_manager_t *manager);
 
 #endif /* SOFTTIMER_MANAGER_H */

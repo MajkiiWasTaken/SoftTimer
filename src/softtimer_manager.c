@@ -1,105 +1,122 @@
 /**
- * @file softtimer_manager.h
- * @brief Management of multiple software timer instances.
+ * @file softtimer_manager.c
+ * @brief Implementation of the software timer manager.
+ *
+ * Made by: Michal Švrček
  */
 
-#ifndef SOFTTIMER_MANAGER_H
-#define SOFTTIMER_MANAGER_H
+#include "softtimer_manager.h"
 
-#include <stddef.h>
-#include <stdbool.h>
-
-#include "softtimer.h"
-
-/**
- * Software timer manager instance.
- */
-typedef struct
+bool softtimer_manager_init(softtimer_manager_t *manager, softtimer_t **storage, size_t capacity)
 {
-    softtimer_t **timers; /**< Array of registered timer pointers. */
-    size_t capacity;      /**< Maximum number of registered timers. */
-    size_t count;         /**< Current number of registered timers. */
-    bool processing;      /**< Manager processing state. */
-} softtimer_manager_t;
+    if (manager == NULL || storage == NULL || capacity == 0)
+    {
+        return false;
+    }
 
-/**
- * @brief Initialize a software timer manager.
- *
- * The storage array is provided by the caller and must remain
- * valid for the lifetime of the manager.
- *
- * @param manager Pointer to the manager instance.
- * @param storage Array used to store registered timer pointers.
- * @param capacity Number of elements in the storage array.
- *
- * @return true if initialization succeeded.
- * @return false if the arguments are invalid.
- */
-bool softtimer_manager_init(
-    softtimer_manager_t *manager,
-    softtimer_t **storage,
-    size_t capacity
-);
+    /* Initialize the manager using caller-provided storage. */
+    manager->timers = storage;
+    manager->capacity = capacity;
+    manager->count = 0;
+    manager->processing = false;
 
-/**
- * @brief Register a software timer.
- *
- * Duplicate registrations and registrations during manager
- * processing are rejected.
- *
- * @param manager Pointer to the initialized manager instance.
- * @param timer Pointer to the initialized timer instance.
- *
- * @return true if the timer was registered.
- * @return false if registration failed.
- */
-bool softtimer_manager_add(
-    softtimer_manager_t *manager,
-    softtimer_t *timer
-);
+    return true;
+}
 
-/**
- * @brief Remove a registered software timer.
- *
- * Removing a timer does not stop or modify the timer itself.
- *
- * @param manager Pointer to the initialized manager instance.
- * @param timer Pointer to the timer instance.
- *
- * @return true if the timer was removed.
- * @return false if removal failed.
- */
-bool softtimer_manager_remove(
-    softtimer_manager_t *manager,
-    softtimer_t *timer
-);
+bool softtimer_manager_add(softtimer_manager_t *manager, softtimer_t *timer)
+{
+    if (manager == NULL || timer == NULL)
+    {
+        return false;
+    }
 
-/**
- * @brief Process all registered software timers.
- *
- * @param manager Pointer to the initialized manager instance.
- * @param current_time Current system timestamp in ticks.
- *
- * @return true if processing succeeded.
- * @return false if the manager is invalid or already processing.
- *
- * @note Callbacks must not reinitialize or modify the manager's
- *       timer registry during processing.
- */
-bool softtimer_manager_process(
-    softtimer_manager_t *manager,
-    uint32_t current_time
-);
+    if (manager->processing || manager->count >= manager->capacity)
+    {
+        return false;
+    }
 
-/**
- * @brief Get the number of registered software timers.
- *
- * @param manager Pointer to the initialized manager instance.
- *
- * @return Number of registered timers, or zero if invalid.
- */
-size_t softtimer_manager_get_count(
-    const softtimer_manager_t *manager
-);
+    /* Prevent duplicate timer registrations. */
+    for (size_t i = 0; i < manager->count; i++)
+    {
+        if (manager->timers[i] == timer)
+        {
+            return false;
+        }
+    }
 
-#endif /* SOFTTIMER_MANAGER_H */
+    manager->timers[manager->count] = timer;
+    manager->count++;
+
+    return true;
+}
+
+bool softtimer_manager_remove(softtimer_manager_t *manager, softtimer_t *timer)
+{
+    if (manager == NULL || timer == NULL)
+    {
+        return false;
+    }
+
+    if (manager->processing)
+    {
+        return false;
+    }
+
+    for (size_t i = 0; i < manager->count; i++)
+    {
+        if (manager->timers[i] == timer)
+        {
+            /*
+             * Shift subsequent entries to preserve
+             * the original registration order.
+             */
+            for (size_t j = i; j + 1 < manager->count; j++)
+            {
+                manager->timers[j] = manager->timers[j + 1];
+            }
+
+            manager->count--;
+            manager->timers[manager->count] = NULL;
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool softtimer_manager_process(softtimer_manager_t *manager, uint32_t current_time)
+{
+    if (manager == NULL || manager->processing)
+    {
+        return false;
+    }
+
+    /*
+     * Prevent recursive processing and registry
+     * modifications from within callbacks.
+     */
+    manager->processing = true;
+
+    for (size_t i = 0; i < manager->count; i++)
+    {
+        softtimer_process(
+            manager->timers[i],
+            current_time
+        );
+    }
+
+    manager->processing = false;
+
+    return true;
+}
+
+size_t softtimer_manager_get_count(const softtimer_manager_t *manager)
+{
+    if (manager == NULL)
+    {
+        return 0;
+    }
+
+    return manager->count;
+}

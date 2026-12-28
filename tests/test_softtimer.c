@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "softtimer.h"
+#include "softtimer_manager.h"
 
 /**
  * @brief Verify the default state of an initialized timer.
@@ -440,6 +441,172 @@ static void test_paused_remaining(void)
 }
 
 /**
+ * @brief Verify manager initialization.
+ */
+static void test_manager_init(void)
+{
+    softtimer_manager_t manager;
+    softtimer_t *storage[4];
+
+    assert(softtimer_manager_init(&manager, storage, 4));
+    assert(softtimer_manager_get_count(&manager) == 0);
+    assert(manager.capacity == 4);
+    assert(!manager.processing);
+}
+
+/**
+ * @brief Verify timer registration and capacity limits.
+ */
+static void test_manager_add(void)
+{
+    softtimer_manager_t manager;
+    softtimer_t *storage[2];
+
+    softtimer_t timer_a;
+    softtimer_t timer_b;
+    softtimer_t timer_c;
+
+    softtimer_manager_init(&manager, storage, 2);
+
+    softtimer_init(&timer_a);
+    softtimer_init(&timer_b);
+    softtimer_init(&timer_c);
+
+    assert(softtimer_manager_add(&manager, &timer_a));
+
+    /* Duplicate registration must be rejected. */
+    assert(!softtimer_manager_add(&manager, &timer_a));
+
+    assert(softtimer_manager_add(&manager, &timer_b));
+    assert(softtimer_manager_get_count(&manager) == 2);
+
+    /* Registration beyond capacity must be rejected. */
+    assert(!softtimer_manager_add(&manager, &timer_c));
+}
+
+/**
+ * @brief Verify timer removal and storage compaction.
+ */
+static void test_manager_remove(void)
+{
+    softtimer_manager_t manager;
+    softtimer_t *storage[3];
+
+    softtimer_t timer_a;
+    softtimer_t timer_b;
+    softtimer_t timer_c;
+
+    softtimer_manager_init(&manager, storage, 3);
+
+    softtimer_init(&timer_a);
+    softtimer_init(&timer_b);
+    softtimer_init(&timer_c);
+
+    softtimer_manager_add(&manager, &timer_a);
+    softtimer_manager_add(&manager, &timer_b);
+    softtimer_manager_add(&manager, &timer_c);
+
+    assert(softtimer_manager_remove(&manager, &timer_b));
+    assert(softtimer_manager_get_count(&manager) == 2);
+
+    assert(manager.timers[0] == &timer_a);
+    assert(manager.timers[1] == &timer_c);
+
+    assert(!softtimer_manager_remove(&manager, &timer_b));
+}
+
+/**
+ * @brief Verify independent callback execution through the manager.
+ */
+static void test_manager_process(void)
+{
+    softtimer_manager_t manager;
+    softtimer_t *storage[2];
+
+    softtimer_t timer_a;
+    softtimer_t timer_b;
+
+    uint32_t counter_a = 0;
+    uint32_t counter_b = 0;
+
+    softtimer_manager_init(&manager, storage, 2);
+
+    softtimer_init(&timer_a);
+    softtimer_init(&timer_b);
+
+    softtimer_set_callback(
+        &timer_a,
+        test_callback_handler,
+        &counter_a
+    );
+
+    softtimer_set_callback(
+        &timer_b,
+        test_callback_handler,
+        &counter_b
+    );
+
+    softtimer_manager_add(&manager, &timer_a);
+    softtimer_manager_add(&manager, &timer_b);
+
+    softtimer_start(&timer_a, 0, 500, SOFTTIMER_PERIODIC);
+    softtimer_start(&timer_b, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    softtimer_manager_process(&manager, 500);
+
+    assert(counter_a == 1);
+    assert(counter_b == 0);
+
+    softtimer_manager_process(&manager, 1000);
+
+    assert(counter_a == 2);
+    assert(counter_b == 1);
+
+    softtimer_manager_process(&manager, 1500);
+
+    assert(counter_a == 3);
+    assert(counter_b == 1);
+}
+
+/**
+ * @brief Attempt recursive manager processing.
+ */
+static void recursive_manager_callback(void *context)
+{
+    softtimer_manager_t *manager = context;
+
+    assert(!softtimer_manager_process(manager, 1000));
+}
+
+/**
+ * @brief Verify protection against recursive manager processing.
+ */
+static void test_manager_recursion(void)
+{
+    softtimer_manager_t manager;
+    softtimer_t timer;
+    softtimer_t *storage[1];
+
+    assert(softtimer_manager_init(&manager, storage, 1));
+
+    softtimer_init(&timer);
+
+    softtimer_set_callback(
+        &timer,
+        recursive_manager_callback,
+        &manager
+    );
+
+    assert(softtimer_manager_add(&manager, &timer));
+
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(softtimer_manager_process(&manager, 1000));
+    assert(!manager.processing);
+    assert(!softtimer_is_running(&timer));
+}
+
+/**
  * @brief Execute all software timer unit tests.
  *
  * @return Zero if all tests pass.
@@ -464,6 +631,11 @@ int main(void)
     test_get_state();
     test_get_remaining();
     test_paused_remaining();
+    test_manager_init();
+    test_manager_add();
+    test_manager_remove();
+    test_manager_process();
+    test_manager_recursion();
 
     printf("All SoftTimer tests passed.\n");
 
