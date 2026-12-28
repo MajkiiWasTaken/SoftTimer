@@ -8,7 +8,6 @@
 #include "softtimer.h"
 
 #include <stddef.h>
-#include <stdio.h>
 
 softtimer_result_t softtimer_init(softtimer_t *timer)
 {

@@ -4,6 +4,29 @@ All notable changes to SoftTimer are documented in this file.
 
 The project follows Semantic Versioning and the Keep a Changelog format.
 
+## [1.0.0]
+
+First stable release of SoftTimer.
+
+### Added
+
+- Extended timestamp wraparound tests.
+- Maximum timer interval test.
+- Callback deactivation test.
+- Additional invalid argument tests.
+
+### Changed
+
+- Stabilized the public API.
+- Improved API documentation and ownership requirements.
+- Extended Timer Manager processing protection tests.
+
+### Fixed
+
+- Inconsistent manager state validation.
+- Incorrect documentation of operation result codes.
+- Unused standard library include.
+
 ## [0.9.0]
 
 ### Added

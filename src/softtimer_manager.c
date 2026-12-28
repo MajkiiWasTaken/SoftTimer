@@ -164,7 +164,7 @@ softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager,
 
 size_t softtimer_manager_get_count(const softtimer_manager_t *manager)
 {
-    if (manager == NULL)
+    if (!manager_is_valid(manager))
     {
         return 0;
     }

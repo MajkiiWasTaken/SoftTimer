@@ -547,6 +547,12 @@ static void recursive_manager_callback(void *context)
     softtimer_manager_t *manager = context;
 
     assert(softtimer_manager_process(manager, 1000) == SOFTTIMER_ERROR_BUSY);
+
+    assert(softtimer_manager_add(manager, manager->timers[0]) ==
+           SOFTTIMER_ERROR_BUSY);
+
+    assert(softtimer_manager_remove(manager, manager->timers[0]) ==
+           SOFTTIMER_ERROR_BUSY);
 }
 
 /**
@@ -697,6 +703,87 @@ static void test_result_to_string(void)
 }
 
 /**
+ * @brief Verify periodic timing across timestamp wraparound.
+ */
+static void test_periodic_overflow(void)
+{
+    softtimer_t timer;
+
+    assert(softtimer_init(&timer) == SOFTTIMER_OK);
+
+    assert(
+        softtimer_start(&timer, UINT32_MAX - 499, 1000, SOFTTIMER_PERIODIC) ==
+        SOFTTIMER_OK);
+
+    assert(!softtimer_expired(&timer, 499));
+    assert(softtimer_expired(&timer, 500));
+
+    assert(!softtimer_expired(&timer, 1499));
+    assert(softtimer_expired(&timer, 1500));
+}
+
+/**
+ * @brief Verify the maximum supported timer interval.
+ */
+static void test_max_interval(void)
+{
+    softtimer_t timer;
+
+    assert(softtimer_init(&timer) == SOFTTIMER_OK);
+
+    assert(softtimer_start(&timer, 0, UINT32_MAX, SOFTTIMER_ONE_SHOT) ==
+           SOFTTIMER_OK);
+
+    assert(!softtimer_expired(&timer, UINT32_MAX - 1));
+    assert(softtimer_expired(&timer, UINT32_MAX));
+}
+
+/**
+ * @brief Verify disabling a registered callback.
+ */
+static void test_callback_disable(void)
+{
+    softtimer_t timer;
+    uint32_t counter = 0;
+
+    assert(softtimer_init(&timer) == SOFTTIMER_OK);
+
+    assert(softtimer_set_callback(&timer, test_callback_handler, &counter) ==
+           SOFTTIMER_OK);
+
+    assert(softtimer_start(&timer, 0, 1000, SOFTTIMER_PERIODIC) ==
+           SOFTTIMER_OK);
+
+    assert(softtimer_process(&timer, 1000) == SOFTTIMER_OK);
+    assert(counter == 1);
+
+    assert(softtimer_set_callback(&timer, NULL, NULL) == SOFTTIMER_OK);
+
+    assert(softtimer_process(&timer, 2000) == SOFTTIMER_OK);
+    assert(counter == 1);
+    assert(softtimer_is_running(&timer));
+}
+
+/**
+ * @brief Verify invalid remaining time queries.
+ */
+static void test_remaining_invalid(void)
+{
+    softtimer_t timer;
+    uint32_t remaining = 123;
+
+    assert(softtimer_init(&timer) == SOFTTIMER_OK);
+
+    assert(!softtimer_get_remaining(NULL, 0, &remaining));
+    assert(remaining == 123);
+
+    assert(!softtimer_get_remaining(&timer, 0, &remaining));
+    assert(remaining == 123);
+
+    assert(!softtimer_get_remaining(&timer, 0, NULL));
+}
+
+/**
  * @brief Execute all software timer unit tests.
  *
  * @return Zero if all tests pass.
@@ -732,6 +819,10 @@ int main(void)
     test_configuration_preserved();
     test_manager_errors();
     test_result_to_string();
+    test_periodic_overflow();
+    test_max_interval();
+    test_callback_disable();
+    test_remaining_invalid();
 
     printf("All SoftTimer tests passed.\n");
 

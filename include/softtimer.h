@@ -69,6 +69,10 @@ typedef enum
  *
  * Each instance maintains its own timing information and
  * operating state.
+ *
+ * @note Members are managed by the library and must not be
+ *       modified directly by the application.
+ * @note SoftTimer does not provide internal synchronization.
  */
 typedef struct
 {
@@ -100,6 +104,9 @@ const char *softtimer_result_to_string(softtimer_result_t result);
  * Must be called before using the timer.
  *
  * @param timer Pointer to the timer instance.
+ *
+ * @retval SOFTTIMER_OK Timer initialized successfully.
+ * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
  */
 softtimer_result_t softtimer_init(softtimer_t *timer);
 
@@ -125,17 +132,17 @@ softtimer_result_t softtimer_start(softtimer_t *timer,
                                    softtimer_mode_t mode);
 
 /**
- * @brief Stop a running software timer.
+ * @brief Stop a software timer.
  *
- * The timer configuration is preserved, but expiration
- * events are no longer generated.
+ * Preserves the timer configuration and callback while
+ * discarding its current running or paused state.
  *
- * @param timer Pointer to the timer instance.
+ * @param timer Pointer to the initialized timer instance.
  *
- * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_OK Timer stopped successfully.
  * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
- * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
- * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
+ *
+ * @note Stopping an inactive timer is permitted.
  */
 softtimer_result_t softtimer_stop(softtimer_t *timer);
 
@@ -179,10 +186,11 @@ bool softtimer_is_running(const softtimer_t *timer);
  * @param callback Function called upon timer expiration.
  * @param context User-defined context passed to the callback.
  *
- * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_OK Callback configured successfully.
  * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
- * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
- * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
+ *
+ * @note The caller retains ownership of the callback context.
+ * @note Referenced context data must remain valid during callback use.
  */
 softtimer_result_t softtimer_set_callback(softtimer_t *timer,
                                           softtimer_callback_t callback,
@@ -191,19 +199,21 @@ softtimer_result_t softtimer_set_callback(softtimer_t *timer,
 /**
  * @brief Process a software timer and execute its callback.
  *
- * Checks the timer for expiration and executes the registered
- * callback if an expiration event occurs.
+ * Processes pending expiration and executes the registered
+ * callback when available.
  *
- * @param timer Pointer to the timer instance.
+ * @param timer Pointer to the initialized timer instance.
  * @param current_time Current system timestamp in ticks.
  *
- * @retval SOFTTIMER_OK Timer started successfully.
+ * @retval SOFTTIMER_OK Timer processed successfully.
  * @retval SOFTTIMER_ERROR_NULL_POINTER Timer pointer is NULL.
- * @retval SOFTTIMER_ERROR_INVALID_INTERVAL Interval is zero.
- * @retval SOFTTIMER_ERROR_INVALID_MODE Operating mode is unsupported.
  *
+ * @note An inactive or unexpired timer is not an error.
+ * @note Expiration is consumed even without a registered callback.
  * @note Callbacks execute synchronously and should not block.
  * @note Missed periods produce at most one callback per call.
+ * @note Recursive processing of the same timer is prohibited.
+ * @note Do not directly process timers registered with a manager.
  */
 softtimer_result_t softtimer_process(softtimer_t *timer, uint32_t current_time);
 

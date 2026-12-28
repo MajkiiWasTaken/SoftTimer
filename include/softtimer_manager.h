@@ -50,6 +50,9 @@ softtimer_result_t softtimer_manager_init(softtimer_manager_t *manager,
  * Duplicate registrations and registrations during manager
  * processing are rejected.
  *
+ * @note Registered timers must remain valid until removed.
+ * @note A timer must not be registered with multiple managers.
+ *
  * @param manager Pointer to the initialized manager instance.
  * @param timer Pointer to the initialized timer instance.
  *
@@ -94,6 +97,11 @@ softtimer_result_t softtimer_manager_remove(softtimer_manager_t *manager,
  * @return Timer processing error if an individual timer fails.
  *
  * @note Recursive processing and registry modifications are prohibited.
+ * @note Do not reinitialize the manager from a callback.
+ * @note When modifying registered timers from a callback, use the
+ *       same timestamp as the current manager processing cycle.
+ * @note Processing stops on the first timer error; previously
+ *       processed timers are not rolled back.
  */
 softtimer_result_t softtimer_manager_process(softtimer_manager_t *manager,
                                              uint32_t current_time);
