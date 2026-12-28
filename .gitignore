@@ -4,6 +4,9 @@
 cmake-build-*/
 out/
 
+# Local installation directory
+/install/
+
 # CMake generated files
 CMakeCache.txt
 CMakeFiles/

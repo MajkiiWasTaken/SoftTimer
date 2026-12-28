@@ -1,9 +1,13 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 
 project(SoftTimer
-    VERSION 0.8.0
+    VERSION 0.9.0
     LANGUAGES C
 )
+
+# Configure installation paths and package generation.
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
 # Configure the required C language standard.
 set(CMAKE_C_STANDARD 17)
@@ -12,6 +16,29 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 # Generate compilation information for language servers.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Detect whether SoftTimer is built as a standalone project.
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    set(SOFTTIMER_STANDALONE ON)
+else()
+    set(SOFTTIMER_STANDALONE OFF)
+endif()
+
+# Configure optional project components.
+option(SOFTTIMER_BUILD_EXAMPLES
+    "Build SoftTimer example applications"
+    ${SOFTTIMER_STANDALONE}
+)
+
+option(SOFTTIMER_BUILD_TESTS
+    "Build SoftTimer unit tests"
+    ${SOFTTIMER_STANDALONE}
+)
+
+option(SOFTTIMER_BUILD_DOCS
+    "Enable SoftTimer API documentation generation"
+    OFF
+)
 
 # Configure optional code quality checks.
 option(SOFTTIMER_ENABLE_WARNINGS
@@ -84,45 +111,141 @@ add_library(softtimer STATIC
     src/softtimer_manager.c
 )
 
-# Expose public library headers to consumers.
+# Provide a consistent namespaced library target.
+add_library(SoftTimer::softtimer ALIAS softtimer)
+
+# Require C17 for library consumers.
+target_compile_features(softtimer PUBLIC
+    c_std_17
+)
+
+# Expose public headers for both local and installed builds.
 target_include_directories(softtimer PUBLIC
-    include
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-# Build the example application.
-add_executable(softtimer_example
-    examples/main.c
-)
+# Build optional example applications.
+if(SOFTTIMER_BUILD_EXAMPLES)
 
-target_link_libraries(softtimer_example PRIVATE
-    softtimer
-)
-
-# Enable CTest integration.
-enable_testing()
-
-# Build the unit test executable.
-add_executable(softtimer_tests
-    tests/test_softtimer.c
-)
-
-target_link_libraries(softtimer_tests PRIVATE
-    softtimer
-)
-
-# Register the unit test executable with CTest.
-add_test(
-    NAME SoftTimerTests
-    COMMAND softtimer_tests
-)
-
-# Build the platform-specific Linux example.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    add_executable(softtimer_linux_example
-        examples/linux.c
+    # Build the simulated timer example.
+    add_executable(softtimer_example
+        examples/main.c
     )
 
-    target_link_libraries(softtimer_linux_example PRIVATE
-        softtimer
+    target_link_libraries(softtimer_example PRIVATE
+        SoftTimer::softtimer
     )
+
+    # Build the platform-specific Linux example.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(softtimer_linux_example
+            examples/linux.c
+        )
+
+        target_link_libraries(softtimer_linux_example PRIVATE
+            SoftTimer::softtimer
+        )
+    endif()
+
 endif()
+
+# Build optional unit tests.
+if(SOFTTIMER_BUILD_TESTS)
+
+    # Enable CTest integration.
+    enable_testing()
+
+    # Build the unit test executable.
+    add_executable(softtimer_tests
+        tests/test_softtimer.c
+    )
+
+    target_link_libraries(softtimer_tests PRIVATE
+        SoftTimer::softtimer
+    )
+
+    # Register the unit test executable with CTest.
+    add_test(
+        NAME SoftTimerTests
+        COMMAND softtimer_tests
+    )
+
+endif()
+
+# Generate optional API documentation.
+if(SOFTTIMER_BUILD_DOCS)
+
+    # Locate Doxygen and Graphviz.
+    find_package(Doxygen REQUIRED COMPONENTS doxygen dot)
+
+    # Generate the project-specific Doxygen configuration.
+    configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in
+        ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile
+        @ONLY
+    )
+
+    # Register the documentation generation target.
+    add_custom_target(
+        softtimer_docs
+
+        COMMAND
+            "${DOXYGEN_EXECUTABLE}"
+            "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+
+        WORKING_DIRECTORY
+            "${CMAKE_CURRENT_SOURCE_DIR}"
+
+        COMMENT
+            "Generating SoftTimer API documentation"
+
+        VERBATIM
+    )
+
+endif()
+
+# Install the static library.
+install(
+    TARGETS softtimer
+    EXPORT SoftTimerTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+
+# Install public library headers.
+install(
+    FILES
+        include/softtimer.h
+        include/softtimer_manager.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+# Export the installed library target.
+install(
+    EXPORT SoftTimerTargets
+    FILE SoftTimerTargets.cmake
+    NAMESPACE SoftTimer::
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/SoftTimer
+)
+
+# Generate the CMake package configuration.
+configure_package_config_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/SoftTimerConfig.cmake.in
+    ${CMAKE_CURRENT_BINARY_DIR}/SoftTimerConfig.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/SoftTimer
+)
+
+# Generate package version information.
+write_basic_package_version_file(
+    ${CMAKE_CURRENT_BINARY_DIR}/SoftTimerConfigVersion.cmake
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMinorVersion
+)
+
+# Install the generated package configuration files.
+install(
+    FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/SoftTimerConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/SoftTimerConfigVersion.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/SoftTimer
+)
