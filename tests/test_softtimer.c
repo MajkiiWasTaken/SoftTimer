@@ -318,6 +318,128 @@ static void test_invalid_transitions(void)
 }
 
 /**
+ * @brief Verify pause and resume across timestamp wraparound.
+ */
+static void test_pause_overflow(void)
+{
+    softtimer_t timer;
+
+    softtimer_init(&timer);
+
+    softtimer_start(
+        &timer,
+        UINT32_MAX - 499,
+        1000,
+        SOFTTIMER_ONE_SHOT
+    );
+
+    assert(softtimer_pause(&timer, UINT32_MAX - 99));
+    assert(softtimer_resume(&timer, 100));
+
+    assert(!softtimer_expired(&timer, 699));
+    assert(softtimer_expired(&timer, 700));
+}
+
+/**
+ * @brief Verify periodic timing after resuming a paused timer.
+ */
+static void test_periodic_resume(void)
+{
+    softtimer_t timer;
+
+    softtimer_init(&timer);
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_PERIODIC);
+
+    assert(softtimer_pause(&timer, 400));
+    assert(softtimer_resume(&timer, 1000));
+
+    assert(!softtimer_expired(&timer, 1599));
+    assert(softtimer_expired(&timer, 1600));
+
+    assert(!softtimer_expired(&timer, 2599));
+    assert(softtimer_expired(&timer, 2600));
+}
+
+/**
+ * @brief Verify timer state reporting.
+ */
+static void test_get_state(void)
+{
+    softtimer_t timer;
+
+    softtimer_init(&timer);
+
+    assert(softtimer_get_state(&timer) == SOFTTIMER_STATE_STOPPED);
+
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(softtimer_get_state(&timer) == SOFTTIMER_STATE_RUNNING);
+
+    softtimer_pause(&timer, 500);
+
+    assert(softtimer_get_state(&timer) == SOFTTIMER_STATE_PAUSED);
+
+    softtimer_stop(&timer);
+
+    assert(softtimer_get_state(&timer) == SOFTTIMER_STATE_STOPPED);
+    assert(softtimer_get_state(NULL) == SOFTTIMER_STATE_INVALID);
+}
+
+/**
+ * @brief Verify remaining time calculation.
+ */
+static void test_get_remaining(void)
+{
+    softtimer_t timer;
+    uint32_t remaining;
+
+    softtimer_init(&timer);
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(softtimer_get_remaining(&timer, 0, &remaining));
+    assert(remaining == 1000);
+
+    assert(softtimer_get_remaining(&timer, 400, &remaining));
+    assert(remaining == 600);
+
+    assert(softtimer_get_remaining(&timer, 1000, &remaining));
+    assert(remaining == 0);
+
+    assert(softtimer_get_remaining(&timer, 1200, &remaining));
+    assert(remaining == 0);
+
+    /* Reading remaining time must not consume expiration. */
+    assert(softtimer_expired(&timer, 1200));
+
+    assert(!softtimer_get_remaining(&timer, 1200, &remaining));
+}
+
+/**
+ * @brief Verify remaining time while a timer is paused.
+ */
+static void test_paused_remaining(void)
+{
+    softtimer_t timer;
+    uint32_t remaining;
+
+    softtimer_init(&timer);
+    softtimer_start(&timer, 0, 1000, SOFTTIMER_ONE_SHOT);
+
+    assert(softtimer_pause(&timer, 400));
+
+    assert(softtimer_get_remaining(&timer, 500, &remaining));
+    assert(remaining == 600);
+
+    assert(softtimer_get_remaining(&timer, 2000, &remaining));
+    assert(remaining == 600);
+
+    assert(softtimer_resume(&timer, 2000));
+
+    assert(softtimer_get_remaining(&timer, 2300, &remaining));
+    assert(remaining == 300);
+}
+
+/**
  * @brief Execute all software timer unit tests.
  *
  * @return Zero if all tests pass.
@@ -337,6 +459,11 @@ int main(void)
     test_pause_resume();
     test_restart();
     test_invalid_transitions();
+    test_pause_overflow();
+    test_periodic_resume();
+    test_get_state();
+    test_get_remaining();
+    test_paused_remaining();
 
     printf("All SoftTimer tests passed.\n");
 

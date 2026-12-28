@@ -210,3 +210,63 @@ bool softtimer_is_paused(const softtimer_t *timer)
 
     return timer->paused;
 }
+
+softtimer_state_t softtimer_get_state(const softtimer_t *timer)
+{
+    if (timer == NULL)
+    {
+        return SOFTTIMER_STATE_INVALID;
+    }
+
+    if (timer->paused)
+    {
+        return SOFTTIMER_STATE_PAUSED;
+    }
+
+    if (timer->running)
+    {
+        return SOFTTIMER_STATE_RUNNING;
+    }
+
+    return SOFTTIMER_STATE_STOPPED;
+}
+
+bool softtimer_get_remaining(const softtimer_t *timer, uint32_t current_time, uint32_t *remaining)
+{
+    if (timer == NULL || remaining == NULL)
+    {
+        return false;
+    }
+
+    uint32_t elapsed;
+
+    if (timer->paused)
+    {
+        /* Use the elapsed time recorded before pausing. */
+        elapsed = timer->paused_elapsed;
+    }
+    else if (timer->running)
+    {
+        /* Calculate elapsed time with wraparound support. */
+        elapsed = current_time - timer->start_time;
+    }
+    else
+    {
+        return false;
+    }
+
+    /*
+     * Clamp the remaining time to zero when expiration
+     * is pending to prevent unsigned subtraction underflow.
+     */
+    if (elapsed >= timer->interval)
+    {
+        *remaining = 0;
+    }
+    else
+    {
+        *remaining = timer->interval - elapsed;
+    }
+
+    return true;
+}

@@ -35,6 +35,17 @@ typedef enum
 } softtimer_mode_t;
 
 /**
+ * @brief Available software timer states.
+ */
+typedef enum
+{
+    SOFTTIMER_STATE_STOPPED = 0, /**< Timer is inactive. */
+    SOFTTIMER_STATE_RUNNING,     /**< Timer is running. */
+    SOFTTIMER_STATE_PAUSED,      /**< Timer is paused. */
+    SOFTTIMER_STATE_INVALID      /**< Timer instance is invalid. */
+} softtimer_state_t;
+
+/**
  * @brief Software timer instance.
  *
  * Each instance maintains its own timing information and
@@ -72,12 +83,7 @@ void softtimer_init(softtimer_t *timer);
  * @param interval Timer interval in ticks.
  * @param mode Timer operating mode.
  */
-void softtimer_start(
-    softtimer_t *timer,
-    uint32_t current_time,
-    uint32_t interval,
-    softtimer_mode_t mode
-);
+void softtimer_start(softtimer_t *timer, uint32_t current_time, uint32_t interval, softtimer_mode_t mode);
 
 /**
  * @brief Stop a running software timer.
@@ -108,10 +114,7 @@ void softtimer_stop(softtimer_t *timer);
  *       less than one complete counter cycle has elapsed
  *       since the stored start timestamp.
  */
-bool softtimer_expired(
-    softtimer_t *timer,
-    uint32_t current_time
-);
+bool softtimer_expired(softtimer_t *timer, uint32_t current_time);
 
 /**
  * @brief Check whether a software timer is running.
@@ -198,5 +201,32 @@ bool softtimer_restart(softtimer_t *timer, uint32_t current_time);
  * @return false otherwise.
  */
 bool softtimer_is_paused(const softtimer_t *timer);
+
+/**
+ * @brief Get the current software timer state.
+ *
+ * @param timer Pointer to the timer instance.
+ *
+ * @return Current timer state.
+ */
+softtimer_state_t softtimer_get_state(const softtimer_t *timer);
+
+/**
+ * @brief Get the remaining time until timer expiration.
+ *
+ * For paused timers, the remaining time is calculated
+ * using the elapsed time recorded before pausing.
+ *
+ * @param timer Pointer to the timer instance.
+ * @param current_time Current system timestamp in ticks.
+ * @param remaining Pointer to the remaining time output.
+ *
+ * @return true if the remaining time was retrieved.
+ * @return false if the timer is stopped or invalid.
+ *
+ * @note A pending expiration produces a remaining time of zero.
+ * @note The output is unchanged if the function fails.
+ */
+bool softtimer_get_remaining(const softtimer_t *timer, uint32_t current_time, uint32_t *remaining);
 
 #endif /* SOFTTIMER_H */
